@@ -164,9 +164,14 @@ def main(argv=None):
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
+    parser.add_argument(
+        "--strict", action="store_true", help="Exit 1 for any review flag"
+    )
     args = parser.parse_args(argv)
     report = report_for(args.manifest)
     print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
+    if args.strict and report["status"] == "review":
+        return 1
     return 2 if report["status"] == "blocked" else 0
 
 

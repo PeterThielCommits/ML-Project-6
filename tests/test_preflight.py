@@ -148,3 +148,10 @@ def test_approximate_duplicate(cohort):
 def test_duplicate_mask(cohort):
     save(cohort.parent / "y2.nii", nib.load(cohort.parent / "y0.nii").get_fdata())
     assert inspect(cohort)["flags"]["repeated_mask"] == 1
+
+
+def test_strict(cohort, capsys):
+    rescale(cohort, (1, 1, 5))
+    assert main([str(cohort)]) == 0
+    assert main(["--strict", str(cohort)]) == 1
+    assert "secret" not in capsys.readouterr().out
