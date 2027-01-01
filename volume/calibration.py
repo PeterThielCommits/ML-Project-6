@@ -25,3 +25,16 @@ def stream(model, cache, keys):
     for key in keys:
         x, counts = transfer.read(cache, key)
         yield metrics.native_blocks(model(x), counts)
+
+
+def fit_validation(model, cache, split):
+    validation = set(split["val"])
+    if (
+        len(validation) != 50
+        or len(split["val"]) != 50
+        or any(
+            validation.intersection(split[s]) for s in ("train", "internal", "external")
+        )
+    ):
+        raise ValueError("Expected 50 independent validation subjects")
+    return metrics.fit(stream(model, cache, split["val"]))

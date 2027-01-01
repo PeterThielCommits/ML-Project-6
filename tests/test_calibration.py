@@ -9,3 +9,13 @@ def test_wrong_checkpoint(monkeypatch):
     )
     with pytest.raises(ValueError, match="seed-17"):
         calibration.load_frozen(None)
+
+
+def test_validation_isolation(monkeypatch):
+    split = dict(train=[51], val=list(range(50)), internal=[52], external=[53])
+    monkeypatch.setattr(calibration, "stream", lambda model, cache, keys: keys)
+    monkeypatch.setattr(calibration.metrics, "fit", list)
+    assert calibration.fit_validation(None, None, split) == split["val"]
+    for site in ("train", "internal", "external"):
+        with pytest.raises(ValueError, match="independent"):
+            calibration.fit_validation(None, None, {**split, site: [0]})
