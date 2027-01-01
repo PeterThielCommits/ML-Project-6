@@ -11,3 +11,10 @@ def test_noise_coupling():
     torch.testing.assert_close((mild - x) * 5, strong - x, atol=5e-6, rtol=0)
     assert torch.equal(strong, inputs.noise_pair(x, 19)[1])
     assert strong.flatten()[0] == 0
+
+
+def test_gain_endpoints_and_background():
+    x = torch.tensor([[1.0, 2.0, -1.0], [0.0, 0.0, 0.0]])
+    torch.testing.assert_close(
+        inputs.ramp(x), torch.tensor([[0.7, 2.0, -1.3], [0.0, 0.0, 0.0]])
+    )
