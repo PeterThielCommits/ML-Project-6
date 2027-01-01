@@ -28,6 +28,73 @@ def near_pairs(groups):
     return count
 
 
+def mask_checks(target, seen_masks, flags):
+    n = np.count_nonzero(target)
+    if any(
+        face.any()
+        for axis in range(3)
+        for face in np.moveaxis(target, axis, 0)[[0, -1]]
+    ):
+        flags["boundary_contact"] += 1
+    if 0 < n < 10:
+        flags["tiny_mask"] += 1
+    if n > 0.25 * target.size:
+        flags["extensive_mask"] += 1
+    if n:
+        fingerprint = (target.shape, sha256(np.packbits(target)).digest())
+        if fingerprint in seen_masks:
+            flags["repeated_mask"] += 1
+        seen_masks.add(fingerprint)
+
+    else:
+        flags["empty_mask"] += 1
+
+    return n
+
+
+def signal_checks(scan, target, flags):
+    raw = scan.get_fdata(dtype=np.float32)
+    if np.count_nonzero(raw) < 0.01 * raw.size:
+        flags["low_support"] += 1
+    normalized = _normalize(raw)
+    pooled = torch.nn.functional.adaptive_avg_pool3d(normalized, 8).flatten()
+    centered = pooled - pooled.mean()
+    if centered.norm() < 1e-8:
+        flags["constant_thumbnail"] += 1
+
+    if normalized.abs().max() > 12:
+        flags["signal_outlier"] += 1
+    if np.any(target & (raw == 0)):
+        flags["label_on_zero"] += 1
+    return torch.nn.functional.normalize(centered, dim=0)
+
+
+def geometry_checks(scan, mask, n, volumes, spacings, orientations, flags):
+    if ambiguous(scan) or ambiguous(nib.load(mask)):
+        flags["ambiguous_transform"] += 1
+    factor = {"meter": 1000, "mm": 1, "micron": 0.001}.get(
+        scan.header.get_xyzt_units()[0]
+    )
+    if factor is None:
+        flags["unknown_units"] += 1
+    else:
+        spacing = nib.affines.voxel_sizes(scan.affine) * factor
+        spacings.append(spacing)
+        if n:
+            ml = n * abs(np.linalg.det(scan.affine[:3, :3] * factor)) / 1000
+            volumes[
+                "under_1" if ml < 1 else "1_to_under_100" if ml < 100 else "100_or_more"
+            ] += 1
+    axes = scan.affine[:3, :3]
+    lengths = np.linalg.norm(axes, axis=0)
+    if lengths.max() > 3 * lengths.min():
+        flags["anisotropic"] += 1
+    unit_axes = axes / lengths
+    if not np.allclose(unit_axes.T @ unit_axes, np.eye(3), atol=1e-3):
+        flags["sheared_grid"] += 1
+    orientations.add(nib.aff2axcodes(scan.affine))
+
+
 def inspect(path: Path) -> dict:
     """Validate before computing summaries, retaining no partially valid cohort."""
     groups = read_manifest(path)
@@ -43,66 +110,11 @@ def inspect(path: Path) -> dict:
         positive = 0
         for image, mask in pairs:
             target = nib.load(mask).get_fdata(dtype=np.float32) > 0
-            n = np.count_nonzero(target)
-            if any(
-                face.any()
-                for axis in range(3)
-                for face in np.moveaxis(target, axis, 0)[[0, -1]]
-            ):
-                flags["boundary_contact"] += 1
-            if 0 < n < 10:
-                flags["tiny_mask"] += 1
-            if n > 0.25 * target.size:
-                flags["extensive_mask"] += 1
-            if n:
-                fingerprint = (target.shape, sha256(np.packbits(target)).digest())
-                if fingerprint in seen_masks:
-                    flags["repeated_mask"] += 1
-                seen_masks.add(fingerprint)
-                positive += 1
-            else:
-                flags["empty_mask"] += 1
+            n = mask_checks(target, seen_masks, flags)
+            positive += int(n > 0)
             scan = nib.load(image)
-            raw = scan.get_fdata(dtype=np.float32)
-            if np.count_nonzero(raw) < 0.01 * raw.size:
-                flags["low_support"] += 1
-            normalized = _normalize(raw)
-            pooled = torch.nn.functional.adaptive_avg_pool3d(normalized, 8).flatten()
-            centered = pooled - pooled.mean()
-            if centered.norm() < 1e-8:
-                flags["constant_thumbnail"] += 1
-            thumbnails.append(torch.nn.functional.normalize(centered, dim=0))
-            if normalized.abs().max() > 12:
-                flags["signal_outlier"] += 1
-            if np.any(target & (raw == 0)):
-                flags["label_on_zero"] += 1
-            if ambiguous(scan) or ambiguous(nib.load(mask)):
-                flags["ambiguous_transform"] += 1
-            factor = {"meter": 1000, "mm": 1, "micron": 0.001}.get(
-                scan.header.get_xyzt_units()[0]
-            )
-            if factor is None:
-                flags["unknown_units"] += 1
-            else:
-                spacing = nib.affines.voxel_sizes(scan.affine) * factor
-                spacings.append(spacing)
-                if n:
-                    ml = n * abs(np.linalg.det(scan.affine[:3, :3] * factor)) / 1000
-                    volumes[
-                        "under_1"
-                        if ml < 1
-                        else "1_to_under_100"
-                        if ml < 100
-                        else "100_or_more"
-                    ] += 1
-            axes = scan.affine[:3, :3]
-            lengths = np.linalg.norm(axes, axis=0)
-            if lengths.max() > 3 * lengths.min():
-                flags["anisotropic"] += 1
-            unit_axes = axes / lengths
-            if not np.allclose(unit_axes.T @ unit_axes, np.eye(3), atol=1e-3):
-                flags["sheared_grid"] += 1
-            orientations.add(nib.aff2axcodes(scan.affine))
+            thumbnails.append(signal_checks(scan, target, flags))
+            geometry_checks(scan, mask, n, volumes, spacings, orientations, flags)
         features.append(torch.stack(thumbnails))
         if positive == 0:
             flags["partitions_without_lesions"] += 1
