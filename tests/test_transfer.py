@@ -1,0 +1,76 @@
+import numpy as np
+import pytest
+import torch
+
+from volume.cohort import partition, pool
+from volume.core import scores
+from volume.sources import select, validate_index
+from volume.transfer import evaluate, native, restore, train
+
+
+def test_explicit_expert_filter():
+    key = "UPENN-GBM-00042_11"
+    paths = [
+        f"images_structural/{key}/{key}_FLAIR.nii.gz",
+        f"images_segm/{key}_segm.nii.gz",
+        "images_segm/UPENN-GBM-00042_21_segm.nii.gz",
+        f"automated_segm/{key}_automated_approx_segm.nii.gz",
+    ]
+    rows = [{"rfilename": name} for name in paths]
+    assert list(select("UPENN-GBM", rows)) == [(key, rows[0], rows[1])]
+    with pytest.raises(ValueError, match="membership"):
+        validate_index("UPENN-GBM", [])
+
+
+def test_partitions():
+    keys = [str(i) for i in range(495)]
+    external = [f"x{i}" for i in range(147)]
+    split = partition(keys, external)
+    assert split == partition(keys[::-1], external[::-1])
+    assert {k: len(v) for k, v in split.items()} == dict(
+        train=395, val=50, internal=50, external=147
+    )
+    with pytest.raises(ValueError):
+        partition(keys, ["1"])
+
+
+def test_native_against_explicit_upsampling():
+    rng = torch.Generator().manual_seed(17)
+    truth = torch.rand((1, 8, 12, 155), generator=rng) > 0.7
+    counts = (pool(truth.float()) * 64).byte()
+    assert counts.sum() == truth.sum()
+    mask = torch.rand(counts.shape, generator=rng) > 0.5
+    mask[..., -2:] = True
+    expected = scores(
+        mask.repeat_interleave(4, 1)
+        .repeat_interleave(4, 2)
+        .repeat_interleave(4, 3)[..., :155],
+        truth,
+    )
+    result = native(mask, counts)
+    assert result["dice"] == expected["dice"]
+    assert result["iou"] == expected["iou"]
+    assert result["predicted_ml"] == (expected["tp"] + expected["fp"]) / 1000
+
+
+def test_small_transfer(tmp_path, monkeypatch):
+    import json
+
+    import volume.transfer as transfer
+
+    monkeypatch.setattr(transfer, "EPOCHS", 1)
+    monkeypatch.setattr(transfer, "WIDTH", 4)
+    split = {k: [k] for k in ("train", "val", "internal", "external")}
+    rng = np.random.default_rng(44)
+    for key in split:
+        x = rng.normal(size=(1, 60, 60, 40)).astype("float32")
+        x[..., 39] = 0
+        np.savez(tmp_path / f"{key}.npz", x=x, counts=(x > 1).astype("uint8") * 32)
+    for arm in ("combined", "bce"):
+        train(tmp_path, split, arm, tmp_path)
+        model, config = restore(tmp_path / f"{arm}.pt")
+        assert not model.training and config["arm"] == arm
+    evaluate(tmp_path, split, tmp_path)
+    result = json.loads((tmp_path / "aggregate.json").read_text())
+    assert result["counts"]["external"] == 1
+    assert 0 <= result["external"]["combined"]["dice"] <= 1
