@@ -154,7 +154,7 @@ def study(out: Path, manifest=None, steps=200, size=32, width=8, seed=17):
     (out / "study.json").write_text(
         json.dumps(report, indent=2, allow_nan=False) + "\n"
     )
-    return report
+    return report, test
 
 
 def restore(path):
