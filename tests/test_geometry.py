@@ -37,3 +37,29 @@ def test_paired_missingness_and_small_group_suppression():
     assert summarize(pairs)["distance"] == {"n": 4, "missing": 1}
     result = summarize([*pairs, pairs[0]])["distance"]
     assert result["combined_minus_intensity"]["ci95"] == [2, 2]
+
+
+@pytest.mark.parametrize("seed", [17, 23])
+def test_site_measurements_reconcile_with_frozen_trial(seed):
+    import json
+    from pathlib import Path
+
+    trial = json.loads(Path(f"results/transfer/seed-{seed}.json").read_text())
+    geometry = json.loads(Path(f"results/geometry/seed-{seed}.json").read_text())
+    for site in ("internal", "external"):
+        metrics = geometry[site]
+        for row in metrics.values():
+            assert row["n"] + row["missing"] == trial["counts"][site]
+            assert row["combined"] - row["intensity"] == pytest.approx(
+                row["combined_minus_intensity"]["mean"]
+            )
+        for arm in ("combined", "intensity"):
+            assert metrics["dice"][arm] == pytest.approx(trial[site][arm]["dice"])
+            assert metrics["bias_ml"][arm] == pytest.approx(
+                metrics["extra_ml"][arm] - metrics["missed_ml"][arm]
+            )
+            assert (
+                metrics["within_1mm"][arm]
+                <= metrics["within_2mm"][arm]
+                <= metrics["within_4mm"][arm]
+            )
