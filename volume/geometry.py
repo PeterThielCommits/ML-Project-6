@@ -33,3 +33,26 @@ def score_case(mask, truth, points, count):
     if row["dice"] != native(mask, count)["dice"]:
         raise ValueError("Native and cached Dice differ")
     return row
+
+
+def summarize(pairs):
+    """Paired complete-case analysis with per-endpoint denominators."""
+    from .core import paired
+
+    result = {}
+    for key in pairs[0][0]:
+        valid = [
+            (a[key], b[key])
+            for a, b in pairs
+            if a[key] is not None and b[key] is not None
+        ]
+        row = dict(n=len(valid), missing=len(pairs) - len(valid))
+        if len(valid) >= 5:
+            a, b = np.asarray(valid).T
+            row.update(
+                intensity=float(a.mean()),
+                combined=float(b.mean()),
+                combined_minus_intensity=paired(b - a, 17),
+            )
+        result[key] = row
+    return result

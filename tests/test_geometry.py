@@ -26,3 +26,14 @@ def test_geometry_cross_checks_expanded_overlap():
     assert score_case(mask, truth, surface(truth), count)["dice"] == 1
     with pytest.raises(ValueError, match="Dice"):
         score_case(mask, truth, surface(truth), count * 0)
+
+
+def test_paired_missingness_and_small_group_suppression():
+    from volume.geometry import summarize
+
+    pairs = [({"distance": 1.0}, {"distance": 3.0})] * 4 + [
+        ({"distance": None}, {"distance": 2.0})
+    ]
+    assert summarize(pairs)["distance"] == {"n": 4, "missing": 1}
+    result = summarize([*pairs, pairs[0]])["distance"]
+    assert result["combined_minus_intensity"]["ci95"] == [2, 2]
