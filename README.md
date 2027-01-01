@@ -37,6 +37,33 @@ and Bakas et al., [UPENN-GBM v2](https://doi.org/10.7937/TCIA.709X-DN49).
 See [full attribution and transformations](docs/transfer.md#cohorts-and-attribution).
 The repository includes aggregate MRI results only.
 
+## What Dice misses
+
+![Missed and additional volume for two models at both sites](results/geometry/volumes.png)
+
+At UPenn, the seed-17 model missed 10.9 mL per scan on average versus
+23.3 mL for intensity thresholding, but added 28.4 mL outside the expert
+region versus 10.1 mL. Its mean HD95 fell from 41.4 to 19.0 mm, while the
+fraction of boundary points within 2 mm of the opposite surface fell from
+63.1% to 49.9%. These measures answer different questions. The distance
+thresholds are exploratory and have no clinical acceptance meaning.
+
+| Question | Check | Evidence |
+|---|---|---|
+| Is a custom CSV ready for training? | [Preflight](docs/preflight.md) validates pairs and flags suspicious inputs without printing paths. | [Injected defects](results/preflight/mixed.json) |
+| How large are boundary errors? | [Native geometry](docs/geometry.md) compares each trial to the original 1 mm labels. | [Seed 17](results/geometry/seed-17.json) · [Seed 23](results/geometry/seed-23.json) |
+| Are sigmoid scores reliable? | [Calibration](docs/calibration.md) fits on UCSF validation only. External Brier loss fell from 0.00494 to 0.00317. | [Reliability curves](results/calibration/reliability.png) |
+| Do explanations respond to model changes? | [Synthetic stress tests](docs/stress.md) compare aligned masks and maps under perturbation and random weights. | [Stability chart](results/stress/stability.png) |
+
+The stress test exposed an unstable Grad-CAM layer. Capturing normalized
+features avoids channel gradient cancellation. All published deletion
+measurements now use the corrected layer. The archived comparison keeps
+the original failure visible. The correction did not change segmentation
+predictions. Stability alone cannot validate clinical explanations.
+
+These analyses revisit previously measured cases. See the [validation plan
+and replay targets](docs/validation-plan.md) before interpreting the results.
+
 ## Synthetic controls
 
 ![First held-out synthetic case with reference, prediction and attribution maps](results/slice.png)
@@ -95,11 +122,14 @@ example below illustrates a larger experiment. Its budget and patch size
 have not been validated on patients. Keep all artifacts on protected storage.
 
 ```bash
+python -m volume.preflight --strict /private/cohort.csv
 python -m volume study --manifest /private/cohort.csv --size 64 --width 16 \
   --steps 5000 --seed 17 --out /private/trial
 python -m volume infer --checkpoint /private/trial/combined.pt \
   --image /private/new/flair.nii.gz --out /private/prediction
 ```
+
+Review any preflight warning before continuing. To score an aligned binary prediction privately, run `python -m volume.mask_metrics prediction.nii.gz reference.nii.gz`.
 
 Inference writes probability, binary mask, saliency and Grad-CAM NIfTI files
 plus `checks.json`. Probability denotes sigmoid output, with no reliability
@@ -137,7 +167,7 @@ Real-data runs omit the slice figure. Never use the phantom weights for care.
 - [Initial plan and completion record](PLAN.md) · [Tests](tests) · [Raw results](results)
 
 Next experiments should include independent sites and negative scans,
-separate tumor subregions, and test whether maps change after weight randomization.
+separate tumor subregions, and repeat the explanation checks across more models and external sites.
 To cite this work, use *3D Medical Volume Segmentation with Explainability*,
 PeterThielCommits/ML-Project-6, the exact Git revision and experiment seed.
 Cite the original methods and any external cohort separately.
