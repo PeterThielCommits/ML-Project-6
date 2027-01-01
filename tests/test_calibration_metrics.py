@@ -39,3 +39,10 @@ def test_endpoints_and_midpoint():
     table = metrics.histogram(blocks, 2)
     assert table.tolist() == [[1, 0, 0, 1], [5, 2, 4, 1]]
     assert metrics.ece(table) == pytest.approx(2 / 6)
+
+
+def test_small_cell_suppression_preserves_error():
+    table = torch.tensor([[100, 30, 10, 4], [100, 40, 40, 5]], dtype=torch.double)
+    result = metrics.reliability(table)
+    assert result["ece"] == 0.1
+    assert result["curve"] == [dict(bin=1, voxels=100, observed=0.4, predicted=0.4)]

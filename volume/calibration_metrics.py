@@ -58,3 +58,14 @@ def histogram(blocks, bins=10):
 def ece(table):
     n, k, m, _ = table.T
     return float((k - m).abs().sum() / n.sum())
+
+
+def reliability(table):
+    """Suppress small contributor cells while preserving the full pooled ECE."""
+    curve = []
+    for index, (n, k, m, support) in enumerate(table.tolist()):
+        if support >= 5:
+            curve.append(
+                dict(bin=index, voxels=int(n), observed=k / n, predicted=m / n)
+            )
+    return dict(ece=ece(table), bins=len(table), curve=curve)
