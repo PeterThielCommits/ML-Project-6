@@ -172,3 +172,12 @@ def test_reject_ambiguous_catalog_entries():
         list(select("UCSF-PDGM", [row]))
     with pytest.raises(ValueError, match="Duplicate catalog"):
         list(select("UCSF-PDGM", [row, row]))
+
+
+def test_summary_suppresses_small_volume_groups():
+    from volume.transfer import summarize
+
+    rows = [dict(dice=0.8, reference_ml=20.0)] * 4 + [
+        dict(dice=0.7, reference_ml=90.0)
+    ] * 5
+    assert set(summarize(rows)["by_ml"]) == {"50"}

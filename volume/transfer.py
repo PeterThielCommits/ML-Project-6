@@ -136,7 +136,7 @@ def summarize(rows):
     strata = {}
     for lo, hi in [(0, 50), (50, 100), (100, float("inf"))]:
         group = [r["dice"] for r in rows if lo <= r["reference_ml"] < hi]
-        if group:
+        if len(group) >= 5:
             strata[str(lo)] = dict(n=len(group), mean=float(np.mean(group)))
     summary["by_ml"] = strata
     return summary
