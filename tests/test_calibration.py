@@ -66,3 +66,33 @@ def test_support_is_a_sensitivity_analysis():
     result = calibration.evaluate([(data, torch.tensor([False, True]))] * 5, [1.0, 0.0])
     assert result["native"]["raw"]["macro"]["prevalence"] == 0.5
     assert result["nonzero_blocks"]["raw"]["macro"]["prevalence"] == 1.0
+
+
+def test_audit_cli_keeps_subjects_private(tmp_path, monkeypatch):
+    import json
+    import sys
+
+    import torch
+
+    split = {
+        "train": [],
+        "val": [f"private-{i}" for i in range(50)],
+        "internal": ["private-int"] * 5,
+        "external": ["private-ext"] * 5,
+    }
+    monkeypatch.setattr(calibration.transfer, "verified_split", lambda root: split)
+    monkeypatch.setattr(
+        calibration, "load_frozen", lambda checkpoint: torch.nn.Identity()
+    )
+    x = torch.linspace(-2, 2, 40)
+    counts = torch.round(x.sigmoid() * 64).byte()
+    counts[-2:] = torch.tensor([40, 0])
+    monkeypatch.setattr(calibration.transfer, "read", lambda cache, key: (x, counts))
+    out = tmp_path / "results"
+    monkeypatch.setattr(sys, "argv", ["audit", ".", "checkpoint", str(out)])
+    calibration.main()
+    payload = (out / "aggregate.json").read_text()
+    assert "private-" not in payload
+    assert json.loads(payload)["external"]["native"]["raw"]["subjects"] == 5
+    with pytest.raises(FileExistsError):
+        calibration.main()
