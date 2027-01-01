@@ -2,6 +2,7 @@
 
 import numpy as np
 from scipy.ndimage import binary_erosion
+from scipy.spatial import cKDTree
 
 
 def surface(mask, spacing=(1.0, 1.0, 1.0)):
@@ -14,3 +15,10 @@ def surface(mask, spacing=(1.0, 1.0, 1.0)):
         raise ValueError("Expected a 3D boolean array")
     shell = mask & ~binary_erosion(mask, border_value=0)
     return np.argwhere(shell) * step
+
+
+def directed(source, target):
+    """Nearest surface distance per point without a dense pairwise matrix."""
+    if not len(source) or not len(target):
+        raise ValueError("Two nonempty surfaces required")
+    return cKDTree(target).query(source, k=1)[0]
