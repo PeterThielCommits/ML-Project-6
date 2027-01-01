@@ -23,3 +23,13 @@ def reference(path, digest):
     scan = nib.load(path)
     check_grid(scan)
     return np.ascontiguousarray(np.asanyarray(scan.dataobj) > 0)
+
+
+def score_case(mask, truth, points, count):
+    from .boundary import compare
+    from .transfer import expand, native
+
+    row = compare(expand(mask), truth, points)
+    if row["dice"] != native(mask, count)["dice"]:
+        raise ValueError("Native and cached Dice differ")
+    return row
