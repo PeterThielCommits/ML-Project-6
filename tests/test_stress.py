@@ -66,3 +66,26 @@ def test_stress_matches_original_study():
             baseline = previous["conditions"][key]
             assert all(v == baseline[k] for k, v in case.items() if k != "cam")
     assert current["summary"] == stress.summarize(current["rows"])
+
+
+def test_stress_rejects_wrong_objective(tmp_path):
+    from volume.core import network
+
+    path = tmp_path / "combined.pt"
+    torch.save(
+        {
+            "state": network(4).state_dict(),
+            "threshold": 0.5,
+            "arm": "bce",
+            "config": {
+                "schema": 1,
+                "width": 4,
+                "seed": 17,
+                "size": 32,
+                "snapshot": "phantom-v1",
+            },
+        },
+        path,
+    )
+    with pytest.raises(ValueError, match="combined-loss"):
+        stress.evaluate(path)

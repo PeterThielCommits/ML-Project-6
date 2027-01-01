@@ -82,6 +82,8 @@ def evaluate(checkpoint):
         17,
     ):
         raise ValueError("Expected seed 17 phantom-v1 checkpoint with patch size 32")
+    if config.get("arm") != "combined":
+        raise ValueError("Expected a combined-loss phantom checkpoint")
     control = random_control(config["width"], 317)
     rows = [subject(i, model, control, threshold, 17 + i - 40) for i in range(40, 60)]
     return dict(

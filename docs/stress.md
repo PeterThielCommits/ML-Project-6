@@ -30,8 +30,7 @@ python -m volume.stress_plot runs/stress
 ```
 
 The combined model uses width 8, 32³ patches and threshold 0.95. The script
-checks the synthetic snapshot, seed and patch size. Supply the correct loss
-arm explicitly through the checkpoint path. The legacy file records the same
+checks the synthetic snapshot, seed, patch size and combined-loss metadata. The legacy file records the same
 command with the preceding implementation of `volume/explain.py` before the
 instance normalization fix. Both runs used the same checkpoint. A second CPU
 run with the corrected code reproduced the JSON byte for byte in our
