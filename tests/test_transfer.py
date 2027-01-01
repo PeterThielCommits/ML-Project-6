@@ -126,3 +126,41 @@ def test_near_duplicate_screen(tmp_path):
         np.savez(tmp_path / f"{key}.npz", x=x, counts=np.zeros_like(x, dtype="uint8"))
     result = quality(tmp_path, dict(train=["a"], external=["b"]))
     assert result["cross_partition"]["train-external"]["above_0_99"] == 1
+
+
+def test_fixed_grid_and_export(tmp_path):
+    import nibabel as nib
+
+    from volume.cohort import AFFINE, GRID, check_grid, compress
+    from volume.core import network
+    from volume.transfer import infer
+
+    # Keep this offline test independent of patient data.
+    def save(values, name):
+        image = nib.Nifti1Image(values, AFFINE)
+        with pytest.raises(ValueError):
+            check_grid(image)
+        image.header.set_xyzt_units("mm")
+        path = tmp_path / name
+        nib.save(image, path)
+        return path
+
+    image = np.zeros(GRID, dtype=np.uint8)
+    image[80:160, 80:160, 40:120] = 1
+    image[100:120, 100:120, 90:100] = 2
+    flair = save(image, "sample.nii")
+    mask = save((image == 2).astype(np.uint8), "target.nii")
+    compress(flair, mask, tmp_path / "blocks.npz")
+    with np.load(tmp_path / "blocks.npz") as record:
+        assert record["counts"].sum() == 4000
+    checkpoint = tmp_path / "weights.pt"
+    torch.save(
+        dict(schema="block-v1", width=4, threshold=0.5, state=network(4).state_dict()),
+        checkpoint,
+    )
+    out = tmp_path / "export"
+    infer(checkpoint, flair, out)
+    for name in ("mask", "probability", "saliency", "gradcam"):
+        result = nib.load(out / f"{name}.nii.gz")
+        check_grid(result)
+        assert np.isfinite(result.get_fdata(dtype=np.float32)).all()
