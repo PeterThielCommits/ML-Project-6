@@ -3,6 +3,8 @@
 from collections import Counter
 from pathlib import Path
 
+import nibabel as nib
+
 from .data import read_manifest
 
 
@@ -11,6 +13,13 @@ def inspect(path: Path) -> dict:
     groups = read_manifest(path)
     flags = Counter()
     counts = {split: len(pairs) for split, pairs in groups.items()}
+    orientations = set()
+    for pairs in groups.values():
+        for image, _mask in pairs:
+            scan = nib.load(image)
+            orientations.add(nib.aff2axcodes(scan.affine))
+    if len(orientations) > 1:
+        flags["mixed_orientation"] = 1
     return dict(status="review" if flags else "pass", counts=counts, flags=dict(flags))
 
 

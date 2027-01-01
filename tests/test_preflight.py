@@ -55,3 +55,14 @@ def test_bad_grid_cli(cohort, capsys):
     assert not captured.err
     assert "secret" not in captured.out
     assert "registration" in json.loads(captured.out)["action"]
+
+
+def rescale(cohort, scale, unit="mm"):
+    for name in ["x1.nii", "y1.nii"]:
+        path = cohort.parent / name
+        save(path, nib.load(path).get_fdata(), scale, unit)
+
+
+def test_orientation(cohort):
+    rescale(cohort, (-1, 1, 1))
+    assert inspect(cohort)["flags"] == {"mixed_orientation": 1}
