@@ -50,7 +50,7 @@ Follow the transfer setup in the [README](../README.md) to prepare the
 verified cache and train the seed-17 checkpoint. Use a fresh output path.
 
 ```bash
-OMP_NUM_THREADS=1 python -m volume.calibration data/real runs/transfer/combined.pt runs/calibration
+OMP_NUM_THREADS=1 python -m volume.calibration data/real runs/site17/combined.pt runs/calibration
 python -m volume.calibration_plot runs/calibration
 python -m pytest -q tests/test_calibration*.py
 ```

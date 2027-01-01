@@ -19,3 +19,14 @@ and the original checkpoints fixed. Do not tune against either test set.
 Publish aggregate outputs only. CI must run without contacting image providers.
 Record the effective sample size, label assumptions and failure modes. Do not
 pool stress-test, calibration and boundary scores into a composite ranking.
+
+## Replay commands
+
+After `make research`, run `make validate-phantoms` to regenerate the stress
+metrics. The chart overlays the archived pre-fix baseline for comparison.
+After following the [transfer instructions](transfer.md#reproduce) for both
+seeds, run `make validate-mri` to write geometry and calibration reports
+to a new private `runs/mri-validation` directory. Set `MRI_ROOT`, `SITE17`,
+`SITE23` and `AUDIT_DIR` to override the input and output paths. Neither
+target downloads images or trains a model. Use fresh destinations. A failed
+command can leave partial output that must be excluded from analysis.
