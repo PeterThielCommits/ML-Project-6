@@ -3,6 +3,8 @@
 import torch
 from torch import Tensor
 
+from .core import network
+
 
 def noise_pair(x: Tensor, seed: int) -> tuple[Tensor, Tensor]:
     """Reuse one draw so dose comparisons do not mix noise realizations."""
@@ -27,3 +29,10 @@ def conditions(x: Tensor, seed: int):
     yield "noise_0.5", severe, False
     yield "gain", ramp(x), False
     yield "reflection", orient(x, True), True
+
+
+def random_control(width: int, seed: int):
+    """Construct one fresh CPU network without changing the caller's CPU RNG."""
+    with torch.random.fork_rng(devices=[]):
+        torch.default_generator.manual_seed(seed)
+        return network(width).eval()

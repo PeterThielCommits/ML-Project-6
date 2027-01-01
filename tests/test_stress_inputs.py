@@ -27,3 +27,12 @@ def test_reflected_coordinates():
     _, reflected, inverse = cases[-1]
     assert torch.equal(reflected[0, 0], x[0, 1])
     assert torch.equal(inputs.orient(reflected[None], inverse), x[None])
+
+
+def test_random_control():
+    before = torch.random.get_rng_state()
+    a, b, c = (inputs.random_control(2, seed) for seed in (7, 7, 8))
+    assert not a.training
+    assert torch.equal(before, torch.random.get_rng_state())
+    assert torch.equal(next(a.parameters()), next(b.parameters()))
+    assert not torch.equal(next(a.parameters()), next(c.parameters()))
