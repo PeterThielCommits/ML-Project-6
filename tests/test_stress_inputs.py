@@ -18,3 +18,12 @@ def test_gain_endpoints_and_background():
     torch.testing.assert_close(
         inputs.ramp(x), torch.tensor([[0.7, 2.0, -1.3], [0.0, 0.0, 0.0]])
     )
+
+
+def test_reflected_coordinates():
+    x = torch.arange(24.0).reshape(1, 2, 3, 4)
+    cases = list(inputs.conditions(x, 17))
+    assert len(cases) == 4
+    _, reflected, inverse = cases[-1]
+    assert torch.equal(reflected[0, 0], x[0, 1])
+    assert torch.equal(inputs.orient(reflected[None], inverse), x[None])

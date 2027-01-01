@@ -14,3 +14,16 @@ def noise_pair(x: Tensor, seed: int) -> tuple[Tensor, Tensor]:
 def ramp(x: Tensor) -> Tensor:
     """Vary gain from 0.7 to 1.3 along the last spatial axis."""
     return x * torch.linspace(0.7, 1.3, x.shape[-1], dtype=x.dtype, device=x.device)
+
+
+def orient(x: Tensor, reflected: bool) -> Tensor:
+    """Apply or undo a reflection of the first spatial axis."""
+    return x.flip(-3) if reflected else x
+
+
+def conditions(x: Tensor, seed: int):
+    mild, severe = noise_pair(x, seed)
+    yield "noise_0.1", mild, False
+    yield "noise_0.5", severe, False
+    yield "gain", ramp(x), False
+    yield "reflection", orient(x, True), True
