@@ -16,6 +16,18 @@ REVISIONS = {
 COUNTS = {"UCSF-PDGM": 495, "UPENN-GBM": 147}
 
 
+FINGERPRINTS = {
+    "UCSF-PDGM": "22a0388b46a696be0d5257cd4d4d5406ba19e2adac525c02a130d92f92fca626",
+    "UPENN-GBM": "d0dc7558361769a025d14e6be05c59647de1eb98600ca9bbec2667ae7a49cf40",
+}
+
+
+def validate_index(site, pairs):
+    payload = [[k, x["lfs"]["sha256"], y["lfs"]["sha256"]] for k, x, y in pairs]
+    if hashlib.sha256(json.dumps(payload).encode()).hexdigest() != FINGERPRINTS[site]:
+        raise ValueError("Cohort membership or file hashes changed")
+
+
 def select(site, items):
     files = {item["rfilename"]: item for item in items}
     if site == "UCSF-PDGM":
@@ -43,6 +55,7 @@ def catalog(site):
     pairs = list(select(site, index["siblings"]))
     if index["sha"] != rev or len(pairs) != COUNTS[site]:
         raise ValueError("Unexpected source revision or count")
+    validate_index(site, pairs)
     return pairs
 
 
