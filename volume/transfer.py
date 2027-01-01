@@ -21,10 +21,10 @@ EPOCHS = 2
 METHODS = ("intensity", "bce", "combined")
 
 
-def configure():
+def configure(seed=SEED):
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
-    torch.manual_seed(SEED)
+    torch.manual_seed(seed)
 
 
 def read(cache, key):
@@ -76,12 +76,12 @@ def tune(model, cache, keys):
     return grid[means.argmax()], float(means.max())
 
 
-def train(cache, split, arm, out):
-    configure()
+def train(cache, split, arm, out, seed=SEED):
+    configure(seed)
     tick = time.perf_counter()
     model = network(WIDTH)
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.003)
-    rng = random.Random(SEED)
+    rng = random.Random(seed)
     keys = list(split["train"])
     loss_curve = []
     for epoch in range(EPOCHS):
@@ -111,7 +111,7 @@ def train(cache, split, arm, out):
             validation=val,
             seconds=seconds,
             loss=loss_curve,
-            seed=SEED,
+            seed=seed,
             epochs=EPOCHS,
             sources=REVISIONS,
         ),
@@ -232,6 +232,8 @@ def main():
     sub = parser.add_subparsers(dest="action", required=True)
     for cmd in ("prepare", "run", "infer"):
         action = sub.add_parser(cmd)
+        if cmd == "run":
+            action.add_argument("--seed", type=int, default=SEED)
         if cmd == "infer":
             action.add_argument("checkpoint", type=Path)
             action.add_argument("image", type=Path)
@@ -250,7 +252,7 @@ def main():
         split = verified_split(args.root)
         args.out.mkdir(mode=0o700, parents=True, exist_ok=False)
         for arm in METHODS[1:]:
-            train(cache, split, arm, args.out)
+            train(cache, split, arm, args.out, args.seed)
         evaluate(cache, split, args.out)
 
 

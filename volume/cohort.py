@@ -63,7 +63,7 @@ def partition(keys, external):
     )
 
 
-def prepare(root: Path, *, rebuild=True):
+def prepare(root: Path):
     cache = root / "blocks"
     cache.mkdir(mode=0o700, exist_ok=True)
     keys = []
@@ -87,8 +87,7 @@ def prepare(root: Path, *, rebuild=True):
                     raise ValueError("Source changed")
                 paths.append(path)
             target = cache / f"{key}.npz"
-            if rebuild:
-                compress(*paths, target)
+            compress(*paths, target)
             with np.load(target) as data:
                 digest = hashlib.sha256(data["x"].tobytes()).digest()
             if digest in seen:

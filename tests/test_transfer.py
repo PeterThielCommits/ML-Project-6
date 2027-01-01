@@ -74,3 +74,55 @@ def test_small_transfer(tmp_path, monkeypatch):
     result = json.loads((tmp_path / "aggregate.json").read_text())
     assert result["counts"]["external"] == 1
     assert 0 <= result["external"]["combined"]["dice"] <= 1
+
+
+def test_failed_integrity_never_writes(tmp_path, monkeypatch):
+    import io
+
+    from volume import sources
+
+    monkeypatch.setattr(sources, "urlopen", lambda *a, **k: io.BytesIO(b"broken"))
+    monkeypatch.setattr(sources.time, "sleep", lambda _: None)
+    item = {"size": 6, "lfs": {"sha256": "0" * 64}, "rfilename": "sample.nii.gz"}
+    path = tmp_path / "out"
+    with pytest.raises(ValueError, match="integrity"):
+        sources.download(("UPENN-GBM", item, path))
+    assert not path.exists()
+
+
+def test_reject_changed_cache(tmp_path, monkeypatch):
+    import hashlib
+    import json
+
+    from volume import cohort
+
+    monkeypatch.setattr(cohort, "validate_index", lambda site, pairs: None)
+    for site in cohort.REVISIONS:
+        (tmp_path / site).mkdir()
+        (tmp_path / site / "index.json").write_text(json.dumps([[site, {}, {}]]))
+    cache = tmp_path / "blocks"
+    cache.mkdir()
+    split = partition(["UCSF-PDGM"], ["UPENN-GBM"])
+    hashes = {}
+    for key in cohort.REVISIONS:
+        (cache / f"{key}.npz").write_bytes(b"original")
+        hashes[key] = hashlib.sha256(b"original").hexdigest()
+    index = cache / "split.json"
+    index.write_text(json.dumps({"split": {}, "sha256": hashes}))
+    with pytest.raises(ValueError, match="split"):
+        cohort.verified_split(tmp_path)
+    index.write_text(json.dumps({"split": split, "sha256": hashes}))
+    assert cohort.verified_split(tmp_path) == split
+    (cache / "UPENN-GBM.npz").write_bytes(b"modified")
+    with pytest.raises(ValueError, match="changed"):
+        cohort.verified_split(tmp_path)
+
+
+def test_near_duplicate_screen(tmp_path):
+    from volume.quality import quality
+
+    x = np.random.default_rng(42).normal(size=(1, 60, 60, 40)).astype("float32")
+    for key in ("a", "b"):
+        np.savez(tmp_path / f"{key}.npz", x=x, counts=np.zeros_like(x, dtype="uint8"))
+    result = quality(tmp_path, dict(train=["a"], external=["b"]))
+    assert result["cross_partition"]["train-external"]["above_0_99"] == 1
