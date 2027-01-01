@@ -39,3 +39,12 @@ def test_windows():
 def test_invalid_bootstrap_inputs(delta):
     with pytest.raises(ValueError, match="paired"):
         paired(delta, 17)
+
+
+@pytest.mark.parametrize("value", [0.7, -1, 2, float("nan")])
+def test_scores_require_discrete_masks(value):
+    bad = torch.tensor([value])
+    good = torch.zeros_like(bad)
+    for pair in ((bad, good), (good, bad)):
+        with pytest.raises(ValueError, match="binary"):
+            scores(*pair)

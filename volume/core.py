@@ -86,6 +86,8 @@ def predict(model, x, size):
 def scores(mask, target):
     if mask.shape != target.shape:
         raise ValueError("Mask shape mismatch")
+    if any(not ((a == 0) | (a == 1)).all() for a in (mask, target)):
+        raise ValueError("Overlap metrics require binary masks")
     mask, target = mask.bool(), target.bool()
     tp = int((mask & target).sum())
     fp = int(mask.sum()) - tp
