@@ -43,3 +43,14 @@ def test_paired_improvement():
     result = calibration.compare([(raw, calibrated)] * 5)
     diff = result["calibrated_minus_raw"]["brier"]
     assert diff["ci95"] == pytest.approx([-0.0625, -0.0625])
+
+
+def test_bins_can_hide_offsetting_errors():
+    import torch
+
+    z = torch.tensor([0.05, 0.15], dtype=torch.double).logit()
+    blocks = calibration.metrics.Blocks(
+        z, torch.tensor([1.0, 1.0]), torch.tensor([10.0, 10.0])
+    )
+    result = calibration.summarize([calibration.measure(blocks)])
+    assert result["pooled_ece_sensitivity"] == pytest.approx({"5": 0.0, "20": 0.05})

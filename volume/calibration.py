@@ -50,13 +50,18 @@ def summarize(rows):
             for key in rows[0]["scores"]
         },
         pooled=metrics.reliability(table),
+        pooled_ece_sensitivity={
+            str(b): metrics.ece(sum(r[str(b)] for r in rows)) for b in (5, 20)
+        },
     )
 
 
 def measure(blocks):
     table = metrics.histogram(blocks)
     return dict(
-        scores=dict(**metrics.scores(blocks), ece=metrics.ece(table)), table=table
+        scores=dict(**metrics.scores(blocks), ece=metrics.ece(table)),
+        table=table,
+        **{str(b): metrics.histogram(blocks, b) for b in (5, 20)},
     )
 
 
