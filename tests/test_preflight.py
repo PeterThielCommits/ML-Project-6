@@ -75,3 +75,8 @@ def test_spacing(cohort):
     assert inspect(cohort)["flags"]["mixed_spacing"] == 1
     rescale(cohort, (1, 1, 1), "unknown")
     assert inspect(cohort)["flags"]["unknown_units"] == 1
+
+
+def test_anisotropic(cohort):
+    rescale(cohort, (1, 1, 5))
+    assert inspect(cohort)["flags"]["anisotropic"] == 1

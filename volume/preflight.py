@@ -27,6 +27,13 @@ def inspect(path: Path) -> dict:
             else:
                 spacing = nib.affines.voxel_sizes(scan.affine) * factor
                 spacings.append(spacing)
+            axes = scan.affine[:3, :3]
+            lengths = np.linalg.norm(axes, axis=0)
+            if lengths.max() > 3 * lengths.min():
+                flags["anisotropic"] += 1
+            unit_axes = axes / lengths
+            if not np.allclose(unit_axes.T @ unit_axes, np.eye(3), atol=1e-3):
+                flags["sheared_grid"] += 1
             orientations.add(nib.aff2axcodes(scan.affine))
     if spacings and np.any(np.ptp(spacings, axis=0) > 0.01):
         flags["mixed_spacing"] = 1
