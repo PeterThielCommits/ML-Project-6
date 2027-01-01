@@ -69,3 +69,17 @@ def reliability(table):
                 dict(bin=index, voxels=int(n), observed=k / n, predicted=m / n)
             )
     return dict(ece=ece(table), bins=len(table), curve=curve)
+
+
+def derivatives(blocks, params):
+    """Gradient and observed information for slope and intercept."""
+    z, k, n = blocks
+    p = (params[0] * z + params[1]).sigmoid()
+    residual = n * p - k
+    weight = n * p * (1 - p)
+    grad = torch.stack([residual.dot(z), residual.sum()])
+    cross = weight.dot(z)
+    hessian = torch.stack([weight.dot(z.square()), cross, cross, weight.sum()]).reshape(
+        2, 2
+    )
+    return grad, hessian

@@ -46,3 +46,17 @@ def test_small_cell_suppression_preserves_error():
     result = metrics.reliability(table)
     assert result["ece"] == 0.1
     assert result["curve"] == [dict(bin=1, voxels=100, observed=0.4, predicted=0.4)]
+
+
+def test_newton_against_autograd():
+    z, k, n = torch.tensor(
+        [[-1.0, 0.5, 2.0], [2.0, 3.0, 7.0], [8.0, 9.0, 10.0]], dtype=torch.double
+    )
+    beta = torch.tensor([1.0, -0.3], dtype=torch.double, requires_grad=True)
+
+    def loss(b):
+        return metrics.log_total(b[0] * z + b[1], k, n)
+
+    grad, hessian = metrics.derivatives(metrics.Blocks(z, k, n), beta)
+    torch.testing.assert_close(grad, torch.autograd.functional.jacobian(loss, beta))
+    torch.testing.assert_close(hessian, torch.autograd.functional.hessian(loss, beta))
