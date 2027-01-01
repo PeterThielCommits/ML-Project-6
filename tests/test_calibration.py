@@ -13,7 +13,9 @@ def test_wrong_checkpoint(monkeypatch):
 
 def test_validation_isolation(monkeypatch):
     split = dict(train=[51], val=list(range(50)), internal=[52], external=[53])
-    monkeypatch.setattr(calibration, "stream", lambda model, cache, keys: keys)
+    monkeypatch.setattr(
+        calibration, "stream", lambda model, cache, keys: [(key, None) for key in keys]
+    )
     monkeypatch.setattr(calibration.metrics, "fit", list)
     assert calibration.fit_validation(None, None, split) == split["val"]
     for site in ("train", "internal", "external"):
@@ -54,3 +56,13 @@ def test_bins_can_hide_offsetting_errors():
     )
     result = calibration.summarize([calibration.measure(blocks)])
     assert result["pooled_ece_sensitivity"] == pytest.approx({"5": 0.0, "20": 0.05})
+
+
+def test_support_is_a_sensitivity_analysis():
+    import torch
+
+    z = torch.zeros(2, dtype=torch.double)
+    data = calibration.metrics.Blocks(z, torch.tensor([0.0, 1.0]), z + 1)
+    result = calibration.evaluate([(data, torch.tensor([False, True]))] * 5, [1.0, 0.0])
+    assert result["native"]["raw"]["macro"]["prevalence"] == 0.5
+    assert result["nonzero_blocks"]["raw"]["macro"]["prevalence"] == 1.0

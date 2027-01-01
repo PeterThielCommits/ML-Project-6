@@ -24,7 +24,7 @@ def load_frozen(checkpoint):
 def stream(model, cache, keys):
     for key in keys:
         x, counts = transfer.read(cache, key)
-        yield metrics.native_blocks(model(x), counts)
+        yield metrics.native_blocks(model(x), counts), x[..., :39].flatten() != 0
 
 
 def fit_validation(model, cache, split):
@@ -37,7 +37,7 @@ def fit_validation(model, cache, split):
         )
     ):
         raise ValueError("Expected 50 independent validation subjects")
-    return metrics.fit(stream(model, cache, split["val"]))
+    return metrics.fit(blocks for blocks, _ in stream(model, cache, split["val"]))
 
 
 def summarize(rows):
@@ -75,3 +75,14 @@ def compare(pairs):
         for key in ("log_loss", "brier", "ece")
     }
     return result
+
+
+def evaluate(streamed, params):
+    groups = {"native": [], "nonzero_blocks": []}
+    for blocks, support in streamed:
+        if not support.any():
+            raise ValueError("Empty input support")
+        restricted = metrics.Blocks(*(field[support] for field in blocks))
+        for group, data in zip(groups.values(), (blocks, restricted), strict=True):
+            group.append((measure(data), measure(metrics.transform(data, params))))
+    return {name: compare(pairs) for name, pairs in groups.items()}
