@@ -24,3 +24,15 @@ def test_directed_matches_exhaustive_distances():
     np.testing.assert_allclose(directed(x, y), expected)
     with pytest.raises(ValueError):
         directed(x, y[:0])
+
+
+def test_symmetric_distances_and_empty_regions():
+    from volume.boundary import distances
+
+    a = np.array([[0, 0, 0], [2, 0, 0]])
+    b = a[:1]
+    assert (
+        distances(a, b) == distances(b, a) == {"hd95_mm": 1.9, "mean_surface_mm": 0.5}
+    )
+    for other in (a, a[:0]):
+        assert all(v is None for v in distances(a[:0], other).values())

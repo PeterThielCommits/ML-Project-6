@@ -22,3 +22,15 @@ def directed(source, target):
     if not len(source) or not len(target):
         raise ValueError("Two nonempty surfaces required")
     return cKDTree(target).query(source, k=1)[0]
+
+
+def distances(predicted, reference):
+    """Return undefined distances for missing surfaces, including both empty."""
+    if not len(predicted) or not len(reference):
+        return {"hd95_mm": None, "mean_surface_mm": None}
+    forward = directed(predicted, reference)
+    reverse = directed(reference, predicted)
+    return dict(
+        hd95_mm=float(max(np.percentile(d, 95) for d in (forward, reverse))),
+        mean_surface_mm=float((forward.mean() + reverse.mean()) / 2),
+    )
