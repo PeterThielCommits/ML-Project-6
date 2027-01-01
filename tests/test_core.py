@@ -33,3 +33,32 @@ def test_windows():
         predict(torch.nn.LeakyReLU(1.0), x, 8), x.sigmoid(), atol=1e-6
     )
     assert predict(network(4).eval(), x, 8).shape == x.shape
+
+
+@pytest.mark.parametrize("delta", [[], [[1, 2]], [float("nan")], [float("inf")]])
+def test_invalid_bootstrap_inputs(delta):
+    with pytest.raises(ValueError, match="paired"):
+        paired(delta, 17)
+
+
+@pytest.mark.parametrize("value", [0.7, -1, 2, float("nan")])
+def test_scores_require_discrete_masks(value):
+    bad = torch.tensor([value])
+    good = torch.zeros_like(bad)
+    for pair in ((bad, good), (good, bad)):
+        with pytest.raises(ValueError, match="binary"):
+            scores(*pair)
+
+
+def test_checkpoint_metadata_and_weights():
+    from volume.core import restore_network
+
+    state = network(4).state_dict()
+    for cutoff in (0, 1, float("nan"), "0.5"):
+        with pytest.raises(ValueError, match="threshold"):
+            restore_network(4, state, cutoff)
+    with pytest.raises(ValueError, match="width"):
+        restore_network(1000000, state, 0.5)
+    next(iter(state.values())).fill_(float("inf"))
+    with pytest.raises(ValueError, match="weights"):
+        restore_network(4, state, 0.5)

@@ -164,3 +164,20 @@ def test_fixed_grid_and_export(tmp_path):
         result = nib.load(out / f"{name}.nii.gz")
         check_grid(result)
         assert np.isfinite(result.get_fdata(dtype=np.float32)).all()
+
+
+def test_reject_ambiguous_catalog_entries():
+    row = {"rfilename": "UCSF-PDGM-9999/UCSF-PDGM-9999_tumor_segmentation.nii.gz"}
+    with pytest.raises(ValueError, match="Missing FLAIR"):
+        list(select("UCSF-PDGM", [row]))
+    with pytest.raises(ValueError, match="Duplicate catalog"):
+        list(select("UCSF-PDGM", [row, row]))
+
+
+def test_summary_suppresses_small_volume_groups():
+    from volume.transfer import summarize
+
+    rows = [dict(dice=0.8, reference_ml=20.0)] * 4 + [
+        dict(dice=0.7, reference_ml=90.0)
+    ] * 5
+    assert set(summarize(rows)["by_ml"]) == {"50"}

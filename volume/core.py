@@ -86,6 +86,8 @@ def predict(model, x, size):
 def scores(mask, target):
     if mask.shape != target.shape:
         raise ValueError("Mask shape mismatch")
+    if any(not ((a == 0) | (a == 1)).all() for a in (mask, target)):
+        raise ValueError("Overlap metrics require binary masks")
     mask, target = mask.bool(), target.bool()
     tp = int((mask & target).sum())
     fp = int(mask.sum()) - tp
@@ -102,9 +104,35 @@ def scores(mask, target):
 
 def paired(delta, seed):
     values = np.asarray(delta)
+    if values.ndim != 1 or not values.size or not np.isfinite(values).all():
+        raise ValueError("Expected one finite difference per paired subject")
     samples = (
         np.random.default_rng(seed).choice(values, (2000, len(values))).mean(axis=1)
     )
     return dict(
         mean=float(values.mean()), ci95=np.quantile(samples, [0.025, 0.975]).tolist()
     )
+
+
+def restore_network(width, state, threshold):
+    """Check metadata against saved weights before allocating a U-Net."""
+    if type(threshold) not in (int, float) or not 0 < threshold < 1:
+        raise ValueError("Expected a probability threshold between zero and one")
+    first = (
+        state.get("model.0.conv.unit0.conv.weight") if isinstance(state, dict) else None
+    )
+    if (
+        type(width) is not int
+        or width < 1
+        or not isinstance(first, torch.Tensor)
+        or first.shape != (width, 1, 3, 3, 3)
+    ):
+        raise ValueError("Checkpoint width does not match the encoder")
+    if any(
+        not isinstance(t, torch.Tensor) or not torch.isfinite(t).all()
+        for t in state.values()
+    ):
+        raise ValueError("Invalid weights")
+    model = network(width)
+    model.load_state_dict(state)
+    return model.eval()

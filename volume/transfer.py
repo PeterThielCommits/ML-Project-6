@@ -11,7 +11,7 @@ import numpy as np
 import torch
 
 from .cohort import GRID, input_volume, prepare, verified_split
-from .core import network, objective, paired
+from .core import network, objective, paired, restore_network
 from .explain import explain
 from .sources import REVISIONS
 
@@ -121,11 +121,10 @@ def train(cache, split, arm, out, seed=SEED):
 
 def restore(path):
     bundle = torch.load(path, weights_only=True, map_location="cpu")
-    if bundle["schema"] != "block-v1":
+    if not isinstance(bundle, dict) or bundle.get("schema") != "block-v1":
         raise ValueError("Expected a transfer checkpoint")
-    model = network(bundle["width"])
-    model.load_state_dict(bundle.pop("state"))
-    return model.eval(), bundle
+    model = restore_network(bundle["width"], bundle.pop("state"), bundle["threshold"])
+    return model, bundle
 
 
 def summarize(rows):
@@ -137,7 +136,7 @@ def summarize(rows):
     strata = {}
     for lo, hi in [(0, 50), (50, 100), (100, float("inf"))]:
         group = [r["dice"] for r in rows if lo <= r["reference_ml"] < hi]
-        if group:
+        if len(group) >= 5:
             strata[str(lo)] = dict(n=len(group), mean=float(np.mean(group)))
     summary["by_ml"] = strata
     return summary

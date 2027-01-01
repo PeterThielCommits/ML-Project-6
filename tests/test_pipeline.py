@@ -51,3 +51,17 @@ def test_invalid(tmp_path):
     torch.save({"config": {"schema": 9}}, path)
     with pytest.raises(ValueError):
         restore(path)
+
+
+def test_checkpoint_formats_are_not_interchangeable(tmp_path):
+    from volume.transfer import restore as restore_transfer
+
+    path = tmp_path / "model.pt"
+    torch.save({"schema": "block-v1"}, path)
+    with pytest.raises(ValueError, match="patch checkpoint"):
+        restore(path)
+    torch.save({"config": {"schema": 1, "size": 13}}, path)
+    with pytest.raises(ValueError, match="transfer checkpoint"):
+        restore_transfer(path)
+    with pytest.raises(ValueError, match="patch size"):
+        restore(path)

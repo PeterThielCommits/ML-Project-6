@@ -11,7 +11,7 @@ import monai
 import numpy as np
 import torch
 
-from .core import fit, network, paired, predict, scores
+from .core import fit, network, paired, predict, restore_network, scores
 from .data import load_pair, phantom, read_manifest
 
 
@@ -159,9 +159,11 @@ def study(out: Path, manifest=None, steps=200, size=32, width=8, seed=17):
 
 def restore(path):
     bundle = torch.load(path, map_location="cpu", weights_only=True)
-    config = bundle["config"]
-    if config["schema"] != 1:
-        raise ValueError("Unknown checkpoint schema")
-    model = network(config["width"])
-    model.load_state_dict(bundle["state"])
-    return model.eval(), config, bundle["threshold"]
+    config = bundle.get("config") if isinstance(bundle, dict) else None
+    if not isinstance(config, dict) or config.get("schema") != 1:
+        raise ValueError("Expected a patch checkpoint")
+    size = config.get("size")
+    if type(size) is not int or size < 8 or size % 4:
+        raise ValueError("Invalid checkpoint patch size")
+    model = restore_network(config["width"], bundle["state"], bundle["threshold"])
+    return model, config, bundle["threshold"]

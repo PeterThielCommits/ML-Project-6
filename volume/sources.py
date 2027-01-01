@@ -29,7 +29,12 @@ def validate_index(site, pairs):
 
 
 def select(site, items):
-    files = {item["rfilename"]: item for item in items}
+    files = {}
+    for item in items:
+        name = item["rfilename"]
+        if name in files:
+            raise ValueError("Duplicate catalog path")
+        files[name] = item
     if site == "UCSF-PDGM":
         pattern = r"(UCSF-PDGM-\d{4})/\1_tumor_segmentation\.nii\.gz"
         prefix = ""
@@ -42,7 +47,10 @@ def select(site, items):
         match = re.fullmatch(pattern, path)
         if match:
             key = match[1]
-            yield key, files[f"{prefix}{key}/{key}_FLAIR.nii.gz"], files[path]
+            flair = f"{prefix}{key}/{key}_FLAIR.nii.gz"
+            if flair not in files:
+                raise ValueError("Missing FLAIR for expert mask")
+            yield key, files[flair], files[path]
 
 
 def catalog(site):

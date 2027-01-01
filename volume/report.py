@@ -21,6 +21,8 @@ LABELS = {
 
 
 def report(paths, out):
+    if not paths:
+        raise ValueError("Provide at least one study")
     studies = [json.loads((p / "study.json").read_text()) for p in paths]
     settings = [dict(s["config"]) for s in studies]
     seeds = [s.pop("seed") for s in settings]
@@ -28,6 +30,15 @@ def report(paths, out):
         s != settings[0] or s["snapshot"] != "phantom-v1" for s in settings
     ):
         raise ValueError("Use matched phantom runs with distinct seeds")
+    deletion = []
+    for path, study in zip(paths, studies, strict=True):
+        n = study["config"]["counts"][2]
+        checks = json.loads((path / "deletion.json").read_text())
+        if len(checks) != n or any(
+            len(study["arms"][arm]["rows"]) != n for arm in LABELS
+        ):
+            raise ValueError("Incomplete test or deletion records")
+        deletion.extend(row for row in checks if not row["fallback"])
     out.mkdir(parents=True, exist_ok=False)
     fig, (ax, curve) = plt.subplots(1, 2, figsize=(10, 3.7), layout="constrained")
     stats = {}
@@ -66,12 +77,6 @@ def report(paths, out):
         panel.spines[["top", "right"]].set_visible(False)
     fig.savefig(out / "comparison.png", dpi=150)
     plt.close(fig)
-    deletion = [
-        r
-        for p in paths
-        for r in json.loads((p / "deletion.json").read_text())
-        if not r["fallback"]
-    ]
     summary = dict(
         seeds=seeds,
         arms=stats,

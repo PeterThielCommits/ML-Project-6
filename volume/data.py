@@ -3,6 +3,7 @@
 import csv
 from hashlib import sha256
 from pathlib import Path
+from unicodedata import normalize
 
 import nibabel as nib
 import numpy as np
@@ -103,7 +104,7 @@ def read_manifest(path: Path) -> dict[str, list[tuple[Path, Path]]]:
                 value and value.strip() for value in row.values()
             ):
                 raise ValueError("Invalid or missing manifest field")
-            subject = row["subject"].strip().casefold()
+            subject = normalize("NFKC", row["subject"]).strip().casefold()
             split = row["split"].strip()
             if subject in subjects or split not in groups:
                 raise ValueError("Duplicate subject or invalid split")
