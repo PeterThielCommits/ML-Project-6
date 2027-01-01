@@ -15,3 +15,16 @@ def test_native_capacity():
         invalid[index] += 1
         with pytest.raises(ValueError, match="occupancy"):
             metrics.native_blocks(torch.ones(40), invalid)
+
+
+def test_expanded_scores():
+    z = torch.tensor([-1000.0, 0.0, 1.2, 1000.0], dtype=torch.double)
+    counts = torch.tensor([1.0, 1.0, 2.0, 0.0])
+    total = torch.tensor([1.0, 2.0, 3.0, 1.0])
+    result = metrics.scores(metrics.Blocks(z, counts, total))
+    logits = z[[0, 1, 1, 2, 2, 2, 3]]
+    y = torch.tensor([1, 1, 0, 1, 1, 0, 0], dtype=torch.double)
+    assert result["brier"] == pytest.approx(((logits.sigmoid() - y) ** 2).mean())
+    assert result["log_loss"] == pytest.approx(
+        torch.nn.functional.binary_cross_entropy_with_logits(logits, y)
+    )
