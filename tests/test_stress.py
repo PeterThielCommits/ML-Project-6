@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 import torch
 
@@ -45,3 +48,21 @@ def test_exclude_other_data(monkeypatch):
     )
     with pytest.raises(ValueError, match="phantom"):
         stress.evaluate(None)
+
+
+def test_stress_matches_original_study():
+    root = Path(__file__).resolve().parents[1] / "results"
+    study = json.loads((root / "seed-17/study.json").read_text())["arms"]["combined"]
+    current = json.loads((root / "stress/metrics.json").read_text())
+    old = json.loads((root / "stress/legacy.json").read_text())
+    assert current["threshold"] == old["threshold"] == study["threshold"]
+    for index, (row, previous, original) in enumerate(
+        zip(current["rows"], old["rows"], study["rows"], strict=True), 40
+    ):
+        assert index == row["index"] == previous["index"]
+        assert row["conditions"]["clean"]["dice"] == original["dice"]
+        assert row["conditions"]["noise_0.5"]["dice"] == original["noisy_dice"]
+        for key, case in row["conditions"].items():
+            baseline = previous["conditions"][key]
+            assert all(v == baseline[k] for k, v in case.items() if k != "cam")
+    assert current["summary"] == stress.summarize(current["rows"])
