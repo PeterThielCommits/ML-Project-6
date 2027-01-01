@@ -86,3 +86,42 @@ def evaluate(streamed, params):
         for group, data in zip(groups.values(), (blocks, restricted), strict=True):
             group.append((measure(data), measure(metrics.transform(data, params))))
     return {name: compare(pairs) for name, pairs in groups.items()}
+
+
+def audit(root, checkpoint):
+    transfer.configure()
+    split = transfer.verified_split(root)
+    cache = root / "blocks"
+    model = load_frozen(checkpoint)
+    params = fit_validation(model, cache, split)
+    report = dict(
+        seed=17,
+        arm="combined",
+        sources=REVISIONS,
+        validation_size=len(split["val"]),
+        slope=params[0],
+        intercept=params[1],
+    )
+    for site in ("internal", "external"):
+        report[site] = evaluate(stream(model, cache, split[site]), params)
+    return report
+
+
+def main():
+    import argparse
+    import json
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    for arg in ("root", "checkpoint", "out"):
+        parser.add_argument(arg, type=Path)
+    args = parser.parse_args()
+    result = audit(args.root, args.checkpoint)
+    args.out.mkdir(mode=0o700, parents=True, exist_ok=False)
+    (args.out / "aggregate.json").write_text(
+        json.dumps(result, indent=2, allow_nan=False) + "\n"
+    )
+
+
+if __name__ == "__main__":
+    main()
