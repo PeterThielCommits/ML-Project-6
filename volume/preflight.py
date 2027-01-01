@@ -29,6 +29,12 @@ def inspect(path: Path) -> dict:
         for image, mask in pairs:
             target = nib.load(mask).get_fdata(dtype=np.float32) > 0
             n = np.count_nonzero(target)
+            if any(
+                face.any()
+                for axis in range(3)
+                for face in np.moveaxis(target, axis, 0)[[0, -1]]
+            ):
+                flags["boundary_contact"] += 1
             if 0 < n < 10:
                 flags["tiny_mask"] += 1
             if n > 0.25 * target.size:

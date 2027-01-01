@@ -107,3 +107,11 @@ def test_extremes(cohort, count, flag):
     mask.flat[:count] = 1
     save(cohort.parent / "y2.nii", mask)
     assert inspect(cohort)["flags"][flag] == 1
+
+
+@pytest.mark.parametrize("axis", range(3))
+def test_boundary(cohort, axis):
+    mask = np.zeros((16,) * 3)
+    np.moveaxis(mask, axis, 0)[-1, 3, 3] = 1
+    save(cohort.parent / "y2.nii", mask)
+    assert inspect(cohort)["flags"]["boundary_contact"] == 1
