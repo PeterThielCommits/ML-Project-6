@@ -1,0 +1,262 @@
+[
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 4.028138220310211,
+    "cam_drop": 3.265371084213257,
+    "random_drop": -0.09639263153076172,
+    "fallback": 0.0,
+    "target_voxels": 66.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 3.9269798547029495,
+    "cam_drop": 0.2516012191772461,
+    "random_drop": 0.1401195526123047,
+    "fallback": 0.0,
+    "target_voxels": 53.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 1.7797852158546448,
+    "cam_drop": 0.03914594650268555,
+    "random_drop": -0.05192124843597412,
+    "fallback": 1.0,
+    "target_voxels": 1.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 3.4360053539276123,
+    "cam_drop": 0.43881940841674805,
+    "random_drop": -0.03414297103881836,
+    "fallback": 0.0,
+    "target_voxels": 75.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 4.317966789007187,
+    "cam_drop": 0.3919992446899414,
+    "random_drop": 0.29268980026245117,
+    "fallback": 0.0,
+    "target_voxels": 31.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 3.315515697002411,
+    "cam_drop": 1.4485077857971191,
+    "random_drop": 0.06435155868530273,
+    "fallback": 0.0,
+    "target_voxels": 73.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 3.900263525545597,
+    "cam_drop": 0.18770694732666016,
+    "random_drop": 0.00900578498840332,
+    "fallback": 0.0,
+    "target_voxels": 56.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 3.7006365060806274,
+    "cam_drop": 0.6748523712158203,
+    "random_drop": 0.005091667175292969,
+    "fallback": 0.0,
+    "target_voxels": 77.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 3.6519537568092346,
+    "cam_drop": 2.023982524871826,
+    "random_drop": 0.18243026733398438,
+    "fallback": 0.0,
+    "target_voxels": 68.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 1.5483436584472656,
+    "cam_drop": 0.013196945190429688,
+    "random_drop": -0.23934721946716309,
+    "fallback": 1.0,
+    "target_voxels": 1.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 3.429032802581787,
+    "cam_drop": 1.107537031173706,
+    "random_drop": -0.07999658584594727,
+    "fallback": 0.0,
+    "target_voxels": 77.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 4.10092593729496,
+    "cam_drop": 3.031551480293274,
+    "random_drop": -0.056311607360839844,
+    "fallback": 0.0,
+    "target_voxels": 32.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 3.2760244607925415,
+    "cam_drop": 3.4662309288978577,
+    "random_drop": 0.07754755020141602,
+    "fallback": 0.0,
+    "target_voxels": 82.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 4.046888470649719,
+    "cam_drop": 3.9513885378837585,
+    "random_drop": 0.004666328430175781,
+    "fallback": 0.0,
+    "target_voxels": 74.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 3.5144697427749634,
+    "cam_drop": 2.144679307937622,
+    "random_drop": -0.02272629737854004,
+    "fallback": 0.0,
+    "target_voxels": 46.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 2.0410423278808594,
+    "cam_drop": 0.13974213600158691,
+    "random_drop": 0.09499621391296387,
+    "fallback": 0.0,
+    "target_voxels": 72.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 1.0473990440368652,
+    "cam_drop": 0.3864654302597046,
+    "random_drop": -0.09605777263641357,
+    "fallback": 1.0,
+    "target_voxels": 1.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 3.93284709751606,
+    "cam_drop": 3.7949189245700836,
+    "random_drop": 0.09418821334838867,
+    "fallback": 0.0,
+    "target_voxels": 49.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 3.3309974670410156,
+    "cam_drop": 2.663566827774048,
+    "random_drop": 0.05555248260498047,
+    "fallback": 0.0,
+    "target_voxels": 77.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "deleted_voxels": 483.0,
+    "saliency_drop": 3.5368045568466187,
+    "cam_drop": 3.528499275445938,
+    "random_drop": 0.09753537178039551,
+    "fallback": 0.0,
+    "target_voxels": 58.0,
+    "origin": [
+      0,
+      0,
+      0
+    ]
+  }
+]
