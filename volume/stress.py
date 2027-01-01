@@ -1,5 +1,8 @@
 """Run a fixed-target stress study on phantom-v1 test volumes."""
 
+import argparse
+import json
+from pathlib import Path
 from statistics import mean
 
 import torch
@@ -95,3 +98,20 @@ def evaluate(checkpoint):
         },
         rows=rows,
     )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("checkpoint", type=Path)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    report = evaluate(args.checkpoint)
+    payload = json.dumps(report, indent=2, allow_nan=False) + "\n"
+    args.out.mkdir(parents=True, exist_ok=False)
+    (args.out / "metrics.json").write_text(payload)
+
+
+if __name__ == "__main__":
+    main()
