@@ -66,3 +66,12 @@ def rescale(cohort, scale, unit="mm"):
 def test_orientation(cohort):
     rescale(cohort, (-1, 1, 1))
     assert inspect(cohort)["flags"] == {"mixed_orientation": 1}
+
+
+def test_spacing(cohort):
+    rescale(cohort, (0.001,) * 3, "meter")
+    assert not inspect(cohort)["flags"]
+    rescale(cohort, (1.2, 1, 1))
+    assert inspect(cohort)["flags"]["mixed_spacing"] == 1
+    rescale(cohort, (1, 1, 1), "unknown")
+    assert inspect(cohort)["flags"]["unknown_units"] == 1

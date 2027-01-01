@@ -4,6 +4,7 @@ from collections import Counter
 from pathlib import Path
 
 import nibabel as nib
+import numpy as np
 
 from .data import read_manifest
 
@@ -13,11 +14,22 @@ def inspect(path: Path) -> dict:
     groups = read_manifest(path)
     flags = Counter()
     counts = {split: len(pairs) for split, pairs in groups.items()}
+    spacings = []
     orientations = set()
     for pairs in groups.values():
         for image, _mask in pairs:
             scan = nib.load(image)
+            factor = {"meter": 1000, "mm": 1, "micron": 0.001}.get(
+                scan.header.get_xyzt_units()[0]
+            )
+            if factor is None:
+                flags["unknown_units"] += 1
+            else:
+                spacing = nib.affines.voxel_sizes(scan.affine) * factor
+                spacings.append(spacing)
             orientations.add(nib.aff2axcodes(scan.affine))
+    if spacings and np.any(np.ptp(spacings, axis=0) > 0.01):
+        flags["mixed_spacing"] = 1
     if len(orientations) > 1:
         flags["mixed_orientation"] = 1
     return dict(status="review" if flags else "pass", counts=counts, flags=dict(flags))
