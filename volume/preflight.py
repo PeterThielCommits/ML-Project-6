@@ -22,6 +22,7 @@ def inspect(path: Path) -> dict:
     groups = read_manifest(path)
     flags = Counter()
     counts = {split: len(pairs) for split, pairs in groups.items()}
+    volumes = Counter()
     spacings = []
     orientations = set()
     for pairs in groups.values():
@@ -54,6 +55,15 @@ def inspect(path: Path) -> dict:
             else:
                 spacing = nib.affines.voxel_sizes(scan.affine) * factor
                 spacings.append(spacing)
+                if n:
+                    ml = n * abs(np.linalg.det(scan.affine[:3, :3] * factor)) / 1000
+                    volumes[
+                        "under_1"
+                        if ml < 1
+                        else "1_to_under_100"
+                        if ml < 100
+                        else "100_or_more"
+                    ] += 1
             axes = scan.affine[:3, :3]
             lengths = np.linalg.norm(axes, axis=0)
             if lengths.max() > 3 * lengths.min():
@@ -68,7 +78,12 @@ def inspect(path: Path) -> dict:
         flags["mixed_spacing"] = 1
     if len(orientations) > 1:
         flags["mixed_orientation"] = 1
-    return dict(status="review" if flags else "pass", counts=counts, flags=dict(flags))
+    return dict(
+        status="review" if flags else "pass",
+        counts=counts,
+        flags=dict(flags),
+        positive_volume_ml=dict(volumes),
+    )
 
 
 # Never interpolate external input or library exceptions into diagnostics.

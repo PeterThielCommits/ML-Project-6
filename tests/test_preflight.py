@@ -115,3 +115,8 @@ def test_boundary(cohort, axis):
     np.moveaxis(mask, axis, 0)[-1, 3, 3] = 1
     save(cohort.parent / "y2.nii", mask)
     assert inspect(cohort)["flags"]["boundary_contact"] == 1
+
+
+def test_volume_bins(cohort):
+    rescale(cohort, (0.003,) * 3, "meter")
+    assert inspect(cohort)["positive_volume_ml"] == {"under_1": 2, "1_to_under_100": 1}
