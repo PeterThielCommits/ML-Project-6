@@ -50,3 +50,29 @@ def score_masks(prediction, reference):
         reference_ml=int(label.sum()) * voxel_ml,
         **distances(surface(pred, step), surface(label, step)),
     )
+
+
+def main():
+    import argparse
+    import json
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("prediction", type=Path)
+    parser.add_argument("reference", type=Path)
+    args = parser.parse_args()
+    try:
+        metrics = score_masks(args.prediction, args.reference)
+    except (
+        OSError,
+        ValueError,
+        EOFError,
+        nib.filebasedimages.ImageFileError,
+        nib.spatialimages.HeaderDataError,
+    ):
+        parser.error("Check paths, NIfTI integrity, geometry, units and mask labels.")
+    print(json.dumps(metrics, allow_nan=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

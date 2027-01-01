@@ -43,3 +43,19 @@ def test_anisotropic_translation_and_misalignment(tmp_path):
     grid[0, 3] += 1
     with pytest.raises(ValueError, match="grid"):
         score_masks(pred, save(tmp_path, a, grid, name="other.nii"))
+
+
+def test_private_cli(tmp_path, monkeypatch, capsys):
+    import json
+
+    from volume.mask_metrics import main
+
+    path = tmp_path / "private-case.nii"
+    monkeypatch.setattr("sys.argv", ["mask_metrics", str(path), str(path)])
+    with pytest.raises(SystemExit):
+        main()
+    assert "private-case" not in capsys.readouterr().err
+    save(tmp_path, np.zeros((3, 3, 3)), np.eye(4), name=path.name)
+    main()
+    output = json.loads(capsys.readouterr().out)
+    assert output["hd95_mm"] is None and output["dice"] == 1
