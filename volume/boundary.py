@@ -26,11 +26,24 @@ def directed(source, target):
 
 def distances(predicted, reference):
     """Return undefined distances for missing surfaces, including both empty."""
+    tolerances = (1, 2, 4)
     if not len(predicted) or not len(reference):
-        return {"hd95_mm": None, "mean_surface_mm": None}
+        return {
+            "hd95_mm": None,
+            "mean_surface_mm": None,
+            **{f"within_{t}mm": None for t in tolerances},
+        }
     forward = directed(predicted, reference)
     reverse = directed(reference, predicted)
+    agreement = {
+        f"within_{t}mm": float(
+            ((forward <= t).sum() + (reverse <= t).sum())
+            / (len(forward) + len(reverse))
+        )
+        for t in tolerances
+    }
     return dict(
+        **agreement,
         hd95_mm=float(max(np.percentile(d, 95) for d in (forward, reverse))),
         mean_surface_mm=float((forward.mean() + reverse.mean()) / 2),
     )

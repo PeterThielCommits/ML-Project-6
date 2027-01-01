@@ -32,7 +32,26 @@ def test_symmetric_distances_and_empty_regions():
     a = np.array([[0, 0, 0], [2, 0, 0]])
     b = a[:1]
     assert (
-        distances(a, b) == distances(b, a) == {"hd95_mm": 1.9, "mean_surface_mm": 0.5}
+        distances(a, b)
+        == distances(b, a)
+        == {
+            "hd95_mm": 1.9,
+            "mean_surface_mm": 0.5,
+            "within_1mm": 2 / 3,
+            "within_2mm": 1.0,
+            "within_4mm": 1.0,
+        }
     )
     for other in (a, a[:0]):
         assert all(v is None for v in distances(a[:0], other).values())
+
+
+def test_tolerances_are_inclusive_in_physical_space():
+    from volume.boundary import distances
+
+    a = np.zeros((3, 3, 3), bool)
+    a[0, 0, 0] = True
+    b = np.roll(a, 1, axis=2)
+    metrics = distances(surface(a, (1, 1, 4)), surface(b, (1, 1, 4)))
+    assert metrics["within_2mm"] == 0
+    assert metrics["within_4mm"] == 1
