@@ -22,6 +22,14 @@ def _capture(model: nn.Module, x: Tensor) -> tuple[Tensor, Tensor]:
     if not layers:
         raise ValueError("Grad-CAM requires a 3D convolution")
     layer = next((m for m in reversed(layers) if m.out_channels > 1), layers[-1])
+    # InstanceNorm removes per-channel offsets, so pre-normalization
+    # gradients sum to zero spatially and cannot weight a Grad-CAM map.
+    for block in model.modules():
+        if getattr(block, "conv", None) is layer:
+            norm = getattr(getattr(block, "adn", None), "N", None)
+            if isinstance(norm, nn.InstanceNorm3d):
+                layer = norm
+                break
     features = []
     handle = layer.register_forward_hook(lambda _m, _args, out: features.append(out))
     try:

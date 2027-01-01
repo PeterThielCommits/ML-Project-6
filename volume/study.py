@@ -166,4 +166,4 @@ def restore(path):
     if type(size) is not int or size < 8 or size % 4:
         raise ValueError("Invalid checkpoint patch size")
     model = restore_network(config["width"], bundle["state"], bundle["threshold"])
-    return model, config, bundle["threshold"]
+    return model, {**config, "arm": bundle.get("arm")}, bundle["threshold"]

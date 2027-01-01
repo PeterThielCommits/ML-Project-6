@@ -156,9 +156,9 @@ was 24.5 ms at seed 17, excluding loading, pooling, export and attribution.
 The [fixed-region deletion test](explain.md) covers the complete pooled
 volume here. The fully padded plane cannot enter the target. At seed 17
 all 147 external predictions were nonempty. Replacing 5% of nonzero blocks
-with zero reduced mean target logits by 15.81 for saliency, 8.47 for
+with zero reduced mean target logits by 15.81 for saliency, 17.63 for
 Grad-CAM and 0.76 for random deletion. Paired excess drops over random were
-15.05 [14.63, 15.48] and 7.71 [6.38, 8.99]. A high drop tests sensitivity
+15.05 [14.63, 15.48] and 16.87 [16.23, 17.51]. A high drop tests sensitivity
 to perturbation. It cannot validate clinical reasoning or rule out reliance
 on scanner artifacts. Compare within each model because logit scales differ.
 
@@ -170,3 +170,8 @@ report matched. For the first held-out case at each center, direct overlap
 against the original label volume agreed exactly with block-count Dice and
 IoU after NIfTI export. Automated tests exercise the export contract on
 generated arrays. CI has no need to download medical records.
+
+The [normalization correction](stress.md) changed the CAM layer after
+the original study. Both MRI deletion analyses were replayed from the
+original checkpoints. Only CAM fields changed. We retained the original
+timings after checking all non-timing, non-CAM fields for exact equality.

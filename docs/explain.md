@@ -19,7 +19,13 @@ $$S(x;R) = |R|^{-1} \sum_{i \in R} z_i(x).$$
   standardized intensity units. The absolute value discards direction.
 * **3D Grad-CAM** uses the last multichannel 3D convolution or transposed
   convolution in MONAI U-Net module order (the final convolution for a
-  single-channel network). For activation channel $A_k$ on grid $G$, use
+  single-channel network). If this layer belongs to a MONAI convolution
+  block followed by instance normalization, capture its normalized output.
+  Adding a constant offset per channel before normalization leaves the
+  downstream score unchanged. The derivative in that direction, the spatial
+  sum of gradients, therefore vanishes. Peak normalization of a pre-norm
+  CAM can magnify floating-point roundoff into an apparent signal.
+  For activation channel $A_k$ on grid $G$, use
   $w_k=|G|^{-1}\sum_{u\in G}\partial S/\partial A_{ku}$.
   Upsample $\max(0,\sum_k w_k A_k)$ by trilinear interpolation.
   This coarse map can miss small structures or evidence carried by skip paths.
@@ -44,3 +50,5 @@ anatomical accuracy or clinical validity.
 See [Simonyan et al.](https://arxiv.org/abs/1312.6034),
 [Selvaraju et al.](https://arxiv.org/abs/1610.02391) and
 [Sanity Checks for Saliency Maps](https://arxiv.org/abs/1810.03292).
+
+See the [phantom stress test](stress.md) for fixed-target comparisons.

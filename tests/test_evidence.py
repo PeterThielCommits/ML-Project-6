@@ -40,3 +40,28 @@ def test_mri_evidence(seed):
             assert delta["mean"] == pytest.approx(
                 site["combined"]["dice"] - site[arm]["dice"]
             )
+
+
+def test_calibration_prevalence_matches_independent_reference_volumes():
+    from math import prod
+
+    from volume.cohort import GRID
+
+    trial = json.loads((ROOT / "seed-17.json").read_text())
+    audit = json.loads((ROOT.parent / "calibration" / "aggregate.json").read_text())
+    assert audit["sources"] == REVISIONS
+    assert audit["validation_size"] == trial["counts"]["val"]
+    for site in ("internal", "external"):
+        native = audit[site]["native"]
+        expected = trial[site]["combined"]["reference_ml"] * 1000 / prod(GRID)
+        for variant in ("raw", "calibrated"):
+            summary = native[variant]
+            assert summary["subjects"] == trial["counts"][site]
+            assert summary["macro"]["prevalence"] == pytest.approx(expected)
+            assert sum(row["voxels"] for row in summary["pooled"]["curve"]) <= (
+                prod(GRID) * summary["subjects"]
+            )
+        for metric, change in native["calibrated_minus_raw"].items():
+            assert change["mean"] == pytest.approx(
+                native["calibrated"]["macro"][metric] - native["raw"]["macro"][metric]
+            )

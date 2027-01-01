@@ -1,0 +1,19 @@
+{
+  "counts": {
+    "test": 1,
+    "train": 1,
+    "val": 1
+  },
+  "flags": {
+    "anisotropic": 1,
+    "boundary_contact": 1,
+    "empty_mask": 1,
+    "mixed_spacing": 1,
+    "partitions_without_lesions": 1,
+    "tiny_mask": 1
+  },
+  "positive_volume_ml": {
+    "under_1": 2
+  },
+  "status": "review"
+}

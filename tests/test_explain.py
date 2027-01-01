@@ -3,7 +3,7 @@ import torch
 from monai.networks.nets import UNet
 from torch import nn
 
-from volume.explain import explain
+from volume.explain import _capture, explain
 
 
 def point_model():
@@ -72,3 +72,16 @@ def test_padding_cannot_be_target():
     sal, _, row = explain(point_model(), x, valid_shape=(2, 4, 4))
     assert row["fallback"] == 1
     assert sal[:, :, :2].sum() == 1
+
+
+def test_decoder_cam_uses_normalized_features():
+    with torch.random.fork_rng(devices=[]):
+        torch.default_generator.manual_seed(17)
+        model = UNet(3, 1, 1, (2, 4, 8), (2, 2), num_res_units=1).eval()
+        x = torch.randn(1, 1, 12, 12, 12)
+    logits, features = _capture(model, x)
+    torch.testing.assert_close(
+        features.mean((2, 3, 4)), torch.zeros(1, 2), atol=1e-5, rtol=0
+    )
+    (gradient,) = torch.autograd.grad(logits.max(), features)
+    assert gradient.mean((2, 3, 4)).abs().max() > 1e-6
