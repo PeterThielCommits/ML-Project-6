@@ -19,6 +19,8 @@ def network(width: int):
 
 
 def objective(logits, target, arm):
+    if arm not in {"bce", "dice", "combined"}:
+        raise ValueError("Unknown loss")
     weight = 12.0 if arm == "combined" else 1.0
     bce = F.binary_cross_entropy_with_logits(
         logits, target, pos_weight=logits.new_tensor(weight)

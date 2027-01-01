@@ -64,6 +64,10 @@ def _read(path: Path) -> tuple[np.ndarray, np.ndarray]:
     return values, affine
 
 
+def spatial_unit(path: Path) -> str:
+    return nib.load(path).header.get_xyzt_units()[0]
+
+
 def load_image(image: Path) -> tuple[torch.Tensor, np.ndarray]:
     """Return normalized FLAIR and its native affine, retaining voxel order."""
     values, affine = _read(image)
@@ -72,6 +76,8 @@ def load_image(image: Path) -> tuple[torch.Tensor, np.ndarray]:
 
 def load_pair(image: Path, mask: Path) -> Pair:
     x, affine = load_image(image)
+    if spatial_unit(image) != spatial_unit(mask):
+        raise ValueError("Spatial units differ")
     labels, label_affine = _read(mask)
     if x.shape[1:] != labels.shape or not np.allclose(
         affine, label_affine, rtol=0, atol=1e-4

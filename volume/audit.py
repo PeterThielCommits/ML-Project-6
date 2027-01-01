@@ -13,7 +13,7 @@ import torch
 import torch.nn.functional as F
 
 from .core import predict
-from .data import load_image
+from .data import load_image, spatial_unit
 from .explain import explain
 from .study import restore
 
@@ -28,7 +28,9 @@ def inspect(model, x, size, threshold, seed):
     region = (0, *(slice(i, i + size) for i in start))
     patch = x[region]
     pad = [v for n in reversed(patch.shape) for v in (0, size - n)]
-    sal, cam, checks = explain(model, F.pad(patch, pad)[None, None], seed, threshold)
+    sal, cam, checks = explain(
+        model, F.pad(patch, pad)[None, None], seed, threshold, valid_shape=patch.shape
+    )
     checks["origin"] = start
     maps = {"probability": prob[0], "mask": (prob[0] >= threshold).byte()}
     for name, value in (("saliency", sal), ("gradcam", cam)):
@@ -43,9 +45,11 @@ def infer(checkpoint: Path, image: Path, out: Path):
     model, c, t = restore(checkpoint)
     x, affine = load_image(image)
     maps, checks = inspect(model, x, c["size"], t, c["seed"])
-    out.mkdir(parents=True, exist_ok=False)
+    out.mkdir(mode=0o700, parents=True, exist_ok=False)
     for name, values in maps.items():
-        nib.save(nib.Nifti1Image(values.numpy(), affine), out / f"{name}.nii.gz")
+        result = nib.Nifti1Image(values.numpy(), affine)
+        result.header.set_xyzt_units(spatial_unit(image))
+        nib.save(result, out / f"{name}.nii.gz")
     (out / "checks.json").write_text(
         json.dumps(
             dict(checks=checks, threshold=t, config=c), indent=2, allow_nan=False
@@ -60,7 +64,7 @@ def audit(out, test):
         x, y = read()
         maps, row = inspect(model, x, c["size"], t, c["seed"] + i)
         checks.append(row)
-        if i == 0:
+        if i == 0 and c["snapshot"] == "phantom-v1":
             z = int(y.sum((0, 1, 2)).argmax()) if y.any() else x.shape[-1] // 2
             fig, axes = plt.subplots(1, 5, figsize=(12, 3), layout="constrained")
             for ax, (name, value) in zip(
@@ -74,7 +78,7 @@ def audit(out, test):
                 }.items(),
                 strict=True,
             ):
-                ax.imshow(x[0, :, :, z].T, cmap="gray", origin="lower")
+                ax.imshow(x[0, :, :, z].T.numpy(), cmap="gray", origin="lower")
                 if name != "FLAIR":
                     layer = value[:, :, z].T.numpy()
                     ax.imshow(

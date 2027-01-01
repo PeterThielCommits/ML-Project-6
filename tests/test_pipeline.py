@@ -26,6 +26,7 @@ def test_pipeline(tmp_path):
     report, test = study(out, manifest, steps=2, size=12, width=4)
     assert report["config"]["counts"] == [1, 1, 1]
     audit(out, test)
+    assert not (out / "slice.png").exists()
     dest = tmp_path / "prediction"
     infer(out / "combined.pt", tmp_path / "x3.nii", dest)
     model, c, t = restore(out / "combined.pt")

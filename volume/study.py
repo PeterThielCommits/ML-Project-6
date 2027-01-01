@@ -90,7 +90,7 @@ def study(out: Path, manifest=None, steps=200, size=32, width=8, seed=17):
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     (train, val, test), snapshot = dataset(manifest)
-    out.mkdir(parents=True, exist_ok=False)
+    out.mkdir(mode=0o700, parents=True, exist_ok=False)
     config = dict(
         schema=1,
         steps=steps,

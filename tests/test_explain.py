@@ -64,3 +64,11 @@ def test_cleanup_on_error():
     assert model.training and not model[0]._forward_hooks
     with pytest.raises(ValueError, match="patch"):
         explain(model, torch.ones(2, 1, 2, 2, 2))
+
+
+def test_padding_cannot_be_target():
+    x = torch.zeros(1, 1, 4, 4, 4)
+    x[:, :, :2] = -1
+    sal, _, row = explain(point_model(), x, valid_shape=(2, 4, 4))
+    assert row["fallback"] == 1
+    assert sal[:, :, :2].sum() == 1

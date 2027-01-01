@@ -97,3 +97,13 @@ def test_reject_probabilistic_mask(manifest):
     save(manifest.parent / "y1.nii", np.full((5, 5, 5), 0.5))
     with pytest.raises(ValueError, match="labels"):
         read_manifest(manifest)
+
+
+def test_spatial_units(tmp_path):
+    x, y = phantom(2)
+    for data, unit in zip([x, y], ["mm", "micron"], strict=True):
+        image = nib.Nifti1Image(data[0].numpy(), np.eye(4))
+        image.header.set_xyzt_units(unit)
+        nib.save(image, tmp_path / f"{unit}.nii")
+    with pytest.raises(ValueError, match="units"):
+        load_pair(tmp_path / "mm.nii", tmp_path / "micron.nii")

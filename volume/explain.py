@@ -84,6 +84,7 @@ def explain(
     x: Tensor,
     seed: int = 0,
     threshold: float = 0.5,
+    valid_shape: tuple[int, int, int] | None = None,
 ) -> tuple[Tensor, Tensor, dict[str, float]]:
     """Return normalized absolute input gradients, Grad-CAM and deletion checks."""
     if (
@@ -101,22 +102,33 @@ def explain(
     try:
         patch = x.detach().clone().requires_grad_(True)
         logits, features = _capture(model, patch)
-        target = logits.detach().sigmoid() >= threshold
+        valid = torch.ones_like(logits, dtype=torch.bool)
+        if valid_shape is not None:
+            if len(valid_shape) != 3 or any(
+                n < 1 or n > m for n, m in zip(valid_shape, x.shape[2:], strict=True)
+            ):
+                raise ValueError("Invalid unpadded shape")
+            valid.zero_()
+            valid[(0, 0, *(slice(n) for n in valid_shape))] = True
+        target = (logits.detach().sigmoid() >= threshold) & valid
         fallback = not target.any()
         if fallback:
             target = torch.zeros_like(
                 logits, memory_format=torch.contiguous_format, dtype=torch.bool
             )
-            target.view(-1)[logits.detach().argmax()] = True
+            target.view(-1)[
+                logits.detach().masked_fill(~valid, -torch.inf).argmax()
+            ] = True
         score = logits[target].mean()
         gx, gf = torch.autograd.grad(score, (patch, features))
-        saliency = _normalize(gx.abs())
+        saliency = _normalize(gx.abs() * valid)
         weights = gf.mean(dim=(2, 3, 4), keepdim=True)
         coarse = (weights * features.detach()).sum(dim=1, keepdim=True).relu()
         cam = _normalize(
             F.interpolate(
                 coarse, size=x.shape[-3:], mode="trilinear", align_corners=False
             )
+            * valid
         )
         checks = _deletion(model, patch, target, score.item(), saliency, cam, seed)
         checks.update(
