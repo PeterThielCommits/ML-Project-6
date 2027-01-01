@@ -2,11 +2,14 @@
 
 from statistics import mean
 
+import torch
+
 from .core import paired
 from .data import phantom
-from .stress_inputs import conditions, orient
+from .stress_inputs import conditions, orient, random_control
 from .stress_maps import observe
 from .stress_metrics import cosine, drift
+from .study import restore
 
 
 def subject(index, model, control, threshold, seed):
@@ -66,3 +69,29 @@ def contrast(rows, metric, other):
         if a is not None and b is not None:
             values.append(a - b)
     return {"pairs": len(values), "difference": paired(values, 17) if values else None}
+
+
+def evaluate(checkpoint):
+    model, config, threshold = restore(checkpoint)
+    if (config.get("snapshot"), config.get("size"), config.get("seed")) != (
+        "phantom-v1",
+        32,
+        17,
+    ):
+        raise ValueError("Expected seed 17 phantom-v1 checkpoint with patch size 32")
+    control = random_control(config["width"], 317)
+    rows = [subject(i, model, control, threshold, 17 + i - 40) for i in range(40, 60)]
+    return dict(
+        threshold=threshold,
+        control_seed=317,
+        steps=config["steps"],
+        width=config["width"],
+        torch=str(torch.__version__),
+        fallback_cases=sum(row["fallback"] for row in rows),
+        summary=summarize(rows),
+        mild_minus_severe=contrast(rows, "dice", "noise_0.5"),
+        mild_minus_random={
+            k: contrast(rows, k, "random_weights") for k in ("saliency", "cam")
+        },
+        rows=rows,
+    )

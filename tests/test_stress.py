@@ -37,3 +37,11 @@ def test_complete_pairs():
     stats = stress.contrast(rows, "cam", "other")
     assert stats["pairs"] == 1
     assert stats["difference"]["ci95"] == [0.5, 0.5]
+
+
+def test_exclude_other_data(monkeypatch):
+    monkeypatch.setattr(
+        stress, "restore", lambda path: (None, {"snapshot": "private"}, 0.5)
+    )
+    with pytest.raises(ValueError, match="phantom"):
+        stress.evaluate(None)
