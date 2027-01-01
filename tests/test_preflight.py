@@ -155,3 +155,24 @@ def test_strict(cohort, capsys):
     assert main([str(cohort)]) == 0
     assert main(["--strict", str(cohort)]) == 1
     assert "secret" not in capsys.readouterr().out
+
+
+def test_mixed_defects(cohort):
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    rescale(cohort, (1, 1, 5))
+    save(cohort.parent / "y0.nii", np.zeros((16,) * 3))
+    mask = np.zeros((16,) * 3)
+    mask[0, 0, 0] = 1
+    save(cohort.parent / "y2.nii", mask)
+    proc = subprocess.run(
+        [sys.executable, "-m", "volume.preflight", "--strict", str(cohort)],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 1 and not proc.stderr
+    assert "secret" not in proc.stdout
+    expected = Path(__file__).resolve().parents[1] / "results/preflight/mixed.json"
+    assert json.loads(proc.stdout) == json.loads(expected.read_text())
