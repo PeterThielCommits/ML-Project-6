@@ -122,7 +122,7 @@ Real-data runs omit the slice figure. Never use the phantom weights for care.
 4. [Attribution](docs/explain.md) fixes the predicted region and measures
    the mean logit drop after removing the highest-ranked 5% of nonzero voxels.
    Across 52 nonempty phantom predictions the mean drops were **4.439** for saliency,
-   **1.416** for Grad-CAM and **0.042** for random deletion. Eight fallback
+   **3.284** for Grad-CAM and **0.042** for random deletion. Eight fallback
    explanations were excluded. These are sensitivity checks, not proof that
    the maps capture anatomy.
 
