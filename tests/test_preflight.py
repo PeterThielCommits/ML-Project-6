@@ -120,3 +120,11 @@ def test_boundary(cohort, axis):
 def test_volume_bins(cohort):
     rescale(cohort, (0.003,) * 3, "meter")
     assert inspect(cohort)["positive_volume_ml"] == {"under_1": 2, "1_to_under_100": 1}
+
+
+def test_background_overlap(cohort):
+    path = cohort.parent / "x0.nii"
+    image = nib.load(path).get_fdata()
+    image[4, 6, 7] = 0
+    save(path, image)
+    assert inspect(cohort)["flags"]["label_on_zero"] == 1

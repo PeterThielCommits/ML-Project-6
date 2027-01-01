@@ -45,6 +45,9 @@ def inspect(path: Path) -> dict:
             else:
                 flags["empty_mask"] += 1
             scan = nib.load(image)
+            raw = scan.get_fdata(dtype=np.float32)
+            if np.any(target & (raw == 0)):
+                flags["label_on_zero"] += 1
             if ambiguous(scan) or ambiguous(nib.load(mask)):
                 flags["ambiguous_transform"] += 1
             factor = {"meter": 1000, "mm": 1, "micron": 0.001}.get(
