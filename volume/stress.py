@@ -1,5 +1,7 @@
 """Run a fixed-target stress study on phantom-v1 test volumes."""
 
+from statistics import mean
+
 from .data import phantom
 from .stress_inputs import conditions, orient
 from .stress_maps import observe
@@ -29,3 +31,25 @@ def subject(index, model, control, threshold, seed):
         target=int(base.target.sum()),
         conditions=rows,
     )
+
+
+def summarize(rows):
+    """Preserve undefined similarities and their denominators."""
+    groups = {}
+    for name in rows[0]["conditions"]:
+        cases = [r["conditions"][name] for r in rows]
+        positives = [r["dice"] for r in cases if r["tp"] + r["fn"]]
+        summary = {
+            k: mean(r[k] for r in cases) for k in ("dice", "iou", "mask_dice", "mae")
+        }
+        summary.update(
+            positive_dice=mean(positives) if positives else None,
+            empty_n=len(rows) - len(positives),
+            empty_fp_cases=sum(not (r["tp"] + r["fn"]) and r["fp"] > 0 for r in cases),
+        )
+        for key in ("saliency", "cam"):
+            values = [r[key] for r in cases if r[key] is not None]
+            summary[key] = mean(values) if values else None
+            summary[key + "_n"] = len(values)
+        groups[name] = summary
+    return groups

@@ -15,3 +15,15 @@ def test_equivariant_model():
         assert case["saliency"] == pytest.approx(1)
         assert case["cam"] == pytest.approx(1)
         assert case["delta_dice"] == 0
+
+
+def test_undefined_cam_and_empty_masks():
+    model = torch.nn.Conv3d(1, 1, 1, bias=False).eval()
+    with torch.no_grad():
+        model.weight.zero_()
+    cases = [stress.subject(i, model, model, 0.9, i) for i in (40, 42)]
+    assert all(row["fallback"] for row in cases)
+    summary = stress.summarize(cases)["clean"]
+    assert summary["cam"] is None and summary["cam_n"] == 0
+    assert summary["empty_n"] == 1 and summary["empty_fp_cases"] == 0
+    assert summary["dice"] == 0.5 and summary["positive_dice"] == 0
