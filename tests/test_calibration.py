@@ -19,3 +19,15 @@ def test_validation_isolation(monkeypatch):
     for site in ("train", "internal", "external"):
         with pytest.raises(ValueError, match="independent"):
             calibration.fit_validation(None, None, {**split, site: [0]})
+
+
+def test_pooled_and_subject_ece_differ():
+    import torch
+
+    z = torch.zeros(1, dtype=torch.double)
+    rows = [
+        calibration.measure(calibration.metrics.Blocks(z, z + i, z + 1)) for i in (0, 1)
+    ]
+    summary = calibration.summarize(rows)
+    assert summary["pooled"]["ece"] == 0
+    assert summary["macro"]["ece"] == 0.5

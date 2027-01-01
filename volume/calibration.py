@@ -38,3 +38,23 @@ def fit_validation(model, cache, split):
     ):
         raise ValueError("Expected 50 independent validation subjects")
     return metrics.fit(stream(model, cache, split["val"]))
+
+
+def summarize(rows):
+    """Combine equal-person scores and pooled voxel counts separately."""
+    table = sum(row["table"] for row in rows)
+    return dict(
+        subjects=len(rows),
+        macro={
+            key: sum(r["scores"][key] for r in rows) / len(rows)
+            for key in rows[0]["scores"]
+        },
+        pooled=metrics.reliability(table),
+    )
+
+
+def measure(blocks):
+    table = metrics.histogram(blocks)
+    return dict(
+        scores=dict(**metrics.scores(blocks), ece=metrics.ece(table)), table=table
+    )
