@@ -1,10 +1,12 @@
 """Run private, aggregate quality control on a trusted FLAIR manifest."""
 
 from collections import Counter
+from itertools import combinations
 from pathlib import Path
 
 import nibabel as nib
 import numpy as np
+import torch
 
 from .data import _normalize, read_manifest
 
@@ -17,6 +19,14 @@ def ambiguous(scan):
     return qcode and scode and not np.allclose(q, s, rtol=0, atol=1e-3)
 
 
+def near_pairs(groups):
+    count = 0
+    for left, right in combinations(groups, 2):
+        for batch in left.split(256):
+            count += int(((batch @ right.T) > 0.995).sum())
+    return count
+
+
 def inspect(path: Path) -> dict:
     """Validate before computing summaries, retaining no partially valid cohort."""
     groups = read_manifest(path)
@@ -25,7 +35,9 @@ def inspect(path: Path) -> dict:
     volumes = Counter()
     spacings = []
     orientations = set()
+    features = []
     for pairs in groups.values():
+        thumbnails = []
         positive = 0
         for image, mask in pairs:
             target = nib.load(mask).get_fdata(dtype=np.float32) > 0
@@ -49,6 +61,11 @@ def inspect(path: Path) -> dict:
             if np.count_nonzero(raw) < 0.01 * raw.size:
                 flags["low_support"] += 1
             normalized = _normalize(raw)
+            pooled = torch.nn.functional.adaptive_avg_pool3d(normalized, 8).flatten()
+            centered = pooled - pooled.mean()
+            if centered.norm() < 1e-8:
+                flags["constant_thumbnail"] += 1
+            thumbnails.append(torch.nn.functional.normalize(centered, dim=0))
             if normalized.abs().max() > 12:
                 flags["signal_outlier"] += 1
             if np.any(target & (raw == 0)):
@@ -80,8 +97,11 @@ def inspect(path: Path) -> dict:
             if not np.allclose(unit_axes.T @ unit_axes, np.eye(3), atol=1e-3):
                 flags["sheared_grid"] += 1
             orientations.add(nib.aff2axcodes(scan.affine))
+        features.append(torch.stack(thumbnails))
         if positive == 0:
             flags["partitions_without_lesions"] += 1
+    if matches := near_pairs(features):
+        flags["similar_cross_split_pairs"] = matches
     if spacings and np.any(np.ptp(spacings, axis=0) > 0.01):
         flags["mixed_spacing"] = 1
     if len(orientations) > 1:

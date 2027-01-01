@@ -136,3 +136,10 @@ def test_signal_spike(cohort):
     image[4, 6, 7] = 1e6
     save(path, image)
     assert inspect(cohort)["flags"]["signal_outlier"] == 1
+
+
+def test_approximate_duplicate(cohort):
+    image = nib.load(cohort.parent / "x0.nii").get_fdata()
+    image[0, 0, 0] += 0.01
+    save(cohort.parent / "x2.nii", image)
+    assert inspect(cohort)["flags"]["similar_cross_split_pairs"] == 1
