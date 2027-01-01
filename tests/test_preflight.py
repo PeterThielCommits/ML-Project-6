@@ -1,0 +1,39 @@
+import nibabel as nib
+import numpy as np
+import pytest
+
+from volume.preflight import inspect
+
+
+def save(path, data, scale=(1, 1, 1), unit="mm"):
+    scan = nib.Nifti1Image(data.astype(np.float32), np.diag([*scale, 1]))
+    scan.header.set_xyzt_units(unit)
+    nib.save(scan, path)
+
+
+@pytest.fixture
+def cohort(tmp_path):
+    rng = np.random.default_rng(77)
+    rows = ["subject,split,image,mask"]
+    for index, split in enumerate(["train", "val", "test"]):
+        image = rng.normal(60, 10, (16, 16, 16))
+        mask = np.zeros_like(image)
+        mask[3 + index : 7 + index, 5:10, 6:10] = 2
+        save(tmp_path / f"x{index}.nii", image)
+        save(tmp_path / f"y{index}.nii", mask)
+        rows.append(f"secret{index},{split},x{index}.nii,y{index}.nii")
+    path = tmp_path / "secret.csv"
+    path.write_text("\n".join(rows))
+    return path
+
+
+def test_clean_cohort(cohort):
+    report = inspect(cohort)
+    assert report["status"] == "pass"
+    assert report["counts"] == {"train": 1, "val": 1, "test": 1}
+
+
+def test_duplicate_subject(cohort):
+    cohort.write_text(cohort.read_text().replace("secret1", "SECRET0"))
+    with pytest.raises(ValueError):
+        inspect(cohort)
