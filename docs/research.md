@@ -28,9 +28,9 @@ Use 200 AdamW updates, one patch per step, learning rate 0.003, weight decay
 0.01, gradient norm cap 5, no early stopping. For logits z, let p = sigmoid(z),
 g be binary truth and w the positive weight. Compute BCE in logit space.
 
-$$L_w = -\\frac{1}{n}\\sum_i [w g_i\\log p_i+(1-g_i)\\log(1-p_i)]$$
+$$L_w = -\frac{1}{n}\sum_i [w g_i\log p_i+(1-g_i)\log(1-p_i)]$$
 
-$$L_D=1-\\frac{2\\sum_i p_i g_i+1}{\\sum_i p_i+\\sum_i g_i+1}$$
+$$L_D=1-\frac{2\sum_i p_i g_i+1}{\sum_i p_i+\sum_i g_i+1}$$
 
 | Artifact | Objective | Validation threshold by seed 17 / 23 / 41 |
 |---|---|---|
