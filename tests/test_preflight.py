@@ -143,3 +143,8 @@ def test_approximate_duplicate(cohort):
     image[0, 0, 0] += 0.01
     save(cohort.parent / "x2.nii", image)
     assert inspect(cohort)["flags"]["similar_cross_split_pairs"] == 1
+
+
+def test_duplicate_mask(cohort):
+    save(cohort.parent / "y2.nii", nib.load(cohort.parent / "y0.nii").get_fdata())
+    assert inspect(cohort)["flags"]["repeated_mask"] == 1

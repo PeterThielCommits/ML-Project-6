@@ -1,6 +1,7 @@
 """Run private, aggregate quality control on a trusted FLAIR manifest."""
 
 from collections import Counter
+from hashlib import sha256
 from itertools import combinations
 from pathlib import Path
 
@@ -35,6 +36,7 @@ def inspect(path: Path) -> dict:
     volumes = Counter()
     spacings = []
     orientations = set()
+    seen_masks = set()
     features = []
     for pairs in groups.values():
         thumbnails = []
@@ -53,6 +55,10 @@ def inspect(path: Path) -> dict:
             if n > 0.25 * target.size:
                 flags["extensive_mask"] += 1
             if n:
+                fingerprint = (target.shape, sha256(np.packbits(target)).digest())
+                if fingerprint in seen_masks:
+                    flags["repeated_mask"] += 1
+                seen_masks.add(fingerprint)
                 positive += 1
             else:
                 flags["empty_mask"] += 1
