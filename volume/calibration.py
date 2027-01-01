@@ -58,3 +58,15 @@ def measure(blocks):
     return dict(
         scores=dict(**metrics.scores(blocks), ece=metrics.ece(table)), table=table
     )
+
+
+def compare(pairs):
+    raw, adjusted = zip(*pairs, strict=True)
+    result = {"raw": summarize(raw), "calibrated": summarize(adjusted)}
+    result["calibrated_minus_raw"] = {
+        key: transfer.paired(
+            [b["scores"][key] - a["scores"][key] for a, b in pairs], 17
+        )
+        for key in ("log_loss", "brier", "ece")
+    }
+    return result

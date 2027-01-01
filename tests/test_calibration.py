@@ -31,3 +31,15 @@ def test_pooled_and_subject_ece_differ():
     summary = calibration.summarize(rows)
     assert summary["pooled"]["ece"] == 0
     assert summary["macro"]["ece"] == 0.5
+
+
+def test_paired_improvement():
+    import torch
+
+    z = torch.zeros(1, dtype=torch.double)
+    data = calibration.metrics.Blocks(z, z + 1, z + 4)
+    raw = calibration.measure(data)
+    calibrated = calibration.measure(data._replace(logits=torch.logit(z + 0.25)))
+    result = calibration.compare([(raw, calibrated)] * 5)
+    diff = result["calibrated_minus_raw"]["brier"]
+    assert diff["ci95"] == pytest.approx([-0.0625, -0.0625])
