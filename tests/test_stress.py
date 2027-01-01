@@ -27,3 +27,13 @@ def test_undefined_cam_and_empty_masks():
     assert summary["cam"] is None and summary["cam_n"] == 0
     assert summary["empty_n"] == 1 and summary["empty_fp_cases"] == 0
     assert summary["dice"] == 0.5 and summary["positive_dice"] == 0
+
+
+def test_complete_pairs():
+    rows = [
+        {"conditions": {"noise_0.1": {"cam": a}, "other": {"cam": b}}}
+        for a, b in ((0.75, 0.25), (0.9, None), (None, 0.6))
+    ]
+    stats = stress.contrast(rows, "cam", "other")
+    assert stats["pairs"] == 1
+    assert stats["difference"]["ci95"] == [0.5, 0.5]

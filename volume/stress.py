@@ -2,6 +2,7 @@
 
 from statistics import mean
 
+from .core import paired
 from .data import phantom
 from .stress_inputs import conditions, orient
 from .stress_maps import observe
@@ -51,5 +52,17 @@ def summarize(rows):
             values = [r[key] for r in cases if r[key] is not None]
             summary[key] = mean(values) if values else None
             summary[key + "_n"] = len(values)
+        summary["dice_change"] = paired([r["delta_dice"] for r in cases], 17)
         groups[name] = summary
     return groups
+
+
+def contrast(rows, metric, other):
+    """Estimate mild noise minus comparator on complete pairs only."""
+    values = []
+    for row in rows:
+        cases = row["conditions"]
+        a, b = cases["noise_0.1"][metric], cases[other][metric]
+        if a is not None and b is not None:
+            values.append(a - b)
+    return {"pairs": len(values), "difference": paired(values, 17) if values else None}
