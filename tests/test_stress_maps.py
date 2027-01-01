@@ -2,6 +2,8 @@ import pytest
 import torch
 
 from volume import stress_maps as maps
+from volume.explain import explain
+from volume.stress_inputs import random_control
 
 
 def test_freeze():
@@ -23,3 +25,15 @@ def test_fixed_target_changes_gradient_support():
     assert net.weight.grad is None
     with pytest.raises(ValueError, match="nonempty"):
         maps.observe(net, x, 0.5, target & False)
+
+
+@pytest.mark.parametrize("threshold", [0.25, 0.9999999])
+def test_clean_explanation_parity(threshold):
+    model = random_control(2, 17)
+    x = torch.linspace(-1, 1, 8**3).reshape(1, 8, 8, 8)
+    obs = maps.observe(model, x, threshold)
+    saliency, cam, checks = explain(model, x[None], threshold=threshold)
+    assert obs.fallback == checks["fallback"]
+    assert obs.target.sum() == checks["target_voxels"]
+    torch.testing.assert_close(obs.cam, cam[0])
+    torch.testing.assert_close(obs.saliency, saliency[0])
