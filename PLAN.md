@@ -22,3 +22,13 @@ phantoms first and keep external validation separate.
 6. Require finite outputs, metric edge tests, split rejection, checkpoint
    round trip, deterministic CPU replay, plots, independent review and CI.
    Publish via PR. No clinical promotion without external validation.
+
+## Completion record
+
+The audit, literature review, phantom experiment, NIfTI integration tests,
+profiling, plots and security review are complete. The review led to
+phantom-only image previews, private output directories, spatial unit checks
+and padding-aware explanation targets. See docs/research.md for findings
+and docs/kazakhstan.md for the data availability assessment. Clinical
+evaluation remains out of scope until an authorized cohort is available.
+GitHub records the publication, automated checks and merge state in the PR.
