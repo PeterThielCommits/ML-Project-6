@@ -31,3 +31,22 @@ def load_mask(path, *, expert=False):
     if not np.isin(values, [0, 1, 2, 3, 4] if expert else [0, 1]).all():
         raise ValueError("Expected a binary prediction or supported reference labels")
     return values > 0, affine, spacing
+
+
+def score_masks(prediction, reference):
+    from .boundary import distances, surface
+
+    pred, affine, step = load_mask(prediction)
+    label, other, _ = load_mask(reference, expert=True)
+    if pred.shape != label.shape or not np.allclose(affine, other, rtol=0, atol=1e-4):
+        raise ValueError("Prediction and reference must share a grid")
+    voxel_ml = float(abs(np.linalg.det(affine[:3, :3])) / 1000)
+    total = int(pred.sum() + label.sum())
+    hit = int((pred & label).sum())
+    return dict(
+        dice=2 * hit / total if total else 1.0,
+        iou=hit / (total - hit) if total else 1.0,
+        predicted_ml=int(pred.sum()) * voxel_ml,
+        reference_ml=int(label.sum()) * voxel_ml,
+        **distances(surface(pred, step), surface(label, step)),
+    )

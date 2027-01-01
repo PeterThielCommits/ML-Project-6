@@ -27,3 +27,19 @@ def test_mask_geometry_and_roles(tmp_path):
         load_mask(save(tmp_path, x, shear))
     with pytest.raises(ValueError, match="millimeters"):
         load_mask(save(tmp_path, x, np.eye(4), "micron"))
+
+
+def test_anisotropic_translation_and_misalignment(tmp_path):
+    from volume.mask_metrics import score_masks
+
+    grid = np.diag([1, 2, 3, 1])
+    a = np.zeros((3, 3, 3))
+    a[0, 0, 0] = 1
+    pred = save(tmp_path, a, grid)
+    truth = save(tmp_path, 4 * np.roll(a, 1, axis=2), grid, name="ref.nii")
+    row = score_masks(pred, truth)
+    assert row["hd95_mm"] == 3 and row["dice"] == 0
+    assert row["reference_ml"] == pytest.approx(0.006)
+    grid[0, 3] += 1
+    with pytest.raises(ValueError, match="grid"):
+        score_masks(pred, save(tmp_path, a, grid, name="other.nii"))
