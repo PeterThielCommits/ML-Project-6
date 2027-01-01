@@ -83,3 +83,35 @@ def derivatives(blocks, params):
         2, 2
     )
     return grad, hessian
+
+
+def transform(blocks, params):
+    return blocks._replace(logits=params[0] * blocks.logits + params[1])
+
+
+def fit(validation):
+    """Damped Newton optimization, starting at the identity transformation."""
+    data = Blocks(*(torch.cat(v) for v in zip(*validation, strict=True)))
+    beta = data.logits.new_tensor([1.0, 0.0])
+    if (
+        data.logits.min() == data.logits.max()
+        or not 0 < data.positive.sum() < data.total.sum()
+    ):
+        raise ValueError("Calibration needs varying logits and both classes")
+    loss = log_total(*data)
+    for _ in range(50):
+        gradient, hessian = derivatives(data, beta)
+        if gradient.abs().max() / data.total.sum() < 1e-10:
+            return beta.tolist()
+        step = torch.linalg.solve(hessian, gradient)
+        for _ in range(30):
+            candidate = beta - step
+            if candidate[0] > 0:
+                trial = log_total(*transform(data, candidate))
+                if trial <= loss:
+                    beta, loss = candidate, trial
+                    break
+            step *= 0.5
+        else:
+            break
+    raise RuntimeError("No converged increasing affine calibration")

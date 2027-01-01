@@ -60,3 +60,12 @@ def test_newton_against_autograd():
     grad, hessian = metrics.derivatives(metrics.Blocks(z, k, n), beta)
     torch.testing.assert_close(grad, torch.autograd.functional.jacobian(loss, beta))
     torch.testing.assert_close(hessian, torch.autograd.functional.hessian(loss, beta))
+
+
+def test_recover_known_log_odds():
+    z = torch.tensor([-2.0, 0.0, 0.5, 1.0], dtype=torch.double)
+    total = torch.full_like(z, 64)
+    blocks = metrics.Blocks(z, (1.3 * z - 0.6).sigmoid() * total, total)
+    assert metrics.fit([blocks, blocks]) == pytest.approx([1.3, -0.6])
+    with pytest.raises(ValueError, match="both classes"):
+        metrics.fit([blocks._replace(positive=total)])
