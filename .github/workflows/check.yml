@@ -25,3 +25,5 @@ jobs:
       - run: make check
       - run: python -m volume study --steps 3 --out runs/ci
       - run: python -m volume.report runs/ci --out runs/ci-report
+      - name: Exercise fixed-target stress analysis on the fresh CPU checkpoint
+        run: python -m volume.stress runs/ci/combined.pt --out runs/ci-stress
