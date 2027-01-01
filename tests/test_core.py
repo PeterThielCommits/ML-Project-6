@@ -48,3 +48,17 @@ def test_scores_require_discrete_masks(value):
     for pair in ((bad, good), (good, bad)):
         with pytest.raises(ValueError, match="binary"):
             scores(*pair)
+
+
+def test_checkpoint_metadata_and_weights():
+    from volume.core import restore_network
+
+    state = network(4).state_dict()
+    for cutoff in (0, 1, float("nan"), "0.5"):
+        with pytest.raises(ValueError, match="threshold"):
+            restore_network(4, state, cutoff)
+    with pytest.raises(ValueError, match="width"):
+        restore_network(1000000, state, 0.5)
+    next(iter(state.values())).fill_(float("inf"))
+    with pytest.raises(ValueError, match="weights"):
+        restore_network(4, state, 0.5)

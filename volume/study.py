@@ -11,7 +11,7 @@ import monai
 import numpy as np
 import torch
 
-from .core import fit, network, paired, predict, scores
+from .core import fit, network, paired, predict, restore_network, scores
 from .data import load_pair, phantom, read_manifest
 
 
@@ -162,6 +162,5 @@ def restore(path):
     config = bundle["config"]
     if config["schema"] != 1:
         raise ValueError("Unknown checkpoint schema")
-    model = network(config["width"])
-    model.load_state_dict(bundle["state"])
-    return model.eval(), config, bundle["threshold"]
+    model = restore_network(config["width"], bundle["state"], bundle["threshold"])
+    return model, config, bundle["threshold"]

@@ -112,3 +112,27 @@ def paired(delta, seed):
     return dict(
         mean=float(values.mean()), ci95=np.quantile(samples, [0.025, 0.975]).tolist()
     )
+
+
+def restore_network(width, state, threshold):
+    """Check metadata against saved weights before allocating a U-Net."""
+    if type(threshold) not in (int, float) or not 0 < threshold < 1:
+        raise ValueError("Expected a probability threshold between zero and one")
+    first = (
+        state.get("model.0.conv.unit0.conv.weight") if isinstance(state, dict) else None
+    )
+    if (
+        type(width) is not int
+        or width < 1
+        or not isinstance(first, torch.Tensor)
+        or first.shape != (width, 1, 3, 3, 3)
+    ):
+        raise ValueError("Checkpoint width does not match the encoder")
+    if any(
+        not isinstance(t, torch.Tensor) or not torch.isfinite(t).all()
+        for t in state.values()
+    ):
+        raise ValueError("Invalid weights")
+    model = network(width)
+    model.load_state_dict(state)
+    return model.eval()
