@@ -28,3 +28,14 @@ def test_expanded_scores():
     assert result["log_loss"] == pytest.approx(
         torch.nn.functional.binary_cross_entropy_with_logits(logits, y)
     )
+
+
+def test_endpoints_and_midpoint():
+    blocks = metrics.Blocks(
+        torch.tensor([-999.0, 0.0, 999.0], dtype=torch.double),
+        torch.tensor([0.0, 1.0, 1.0]),
+        torch.tensor([1.0, 2.0, 3.0]),
+    )
+    table = metrics.histogram(blocks, 2)
+    assert table.tolist() == [[1, 0, 0, 1], [5, 2, 4, 1]]
+    assert metrics.ece(table) == pytest.approx(2 / 6)

@@ -42,3 +42,19 @@ def scores(blocks):
         "prevalence": float(k.sum() / n.sum()),
         "mean_probability": float((n * p).sum() / n.sum()),
     }
+
+
+def histogram(blocks, bins=10):
+    """Rows contain exposure, positives, predicted mass and subject support."""
+    z, k, n = blocks
+    p = z.sigmoid()
+    index = (p * bins).long().clamp_max(bins - 1)
+    exposure, positive, mass = [
+        torch.bincount(index, weights=v, minlength=bins) for v in (n, k, n * p)
+    ]
+    return torch.stack([exposure, positive, mass, (exposure > 0).double()], dim=1)
+
+
+def ece(table):
+    n, k, m, _ = table.T
+    return float((k - m).abs().sum() / n.sum())
