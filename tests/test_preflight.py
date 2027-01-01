@@ -128,3 +128,11 @@ def test_background_overlap(cohort):
     image[4, 6, 7] = 0
     save(path, image)
     assert inspect(cohort)["flags"]["label_on_zero"] == 1
+
+
+def test_signal_spike(cohort):
+    path = cohort.parent / "x0.nii"
+    image = nib.load(path).get_fdata()
+    image[4, 6, 7] = 1e6
+    save(path, image)
+    assert inspect(cohort)["flags"]["signal_outlier"] == 1

@@ -6,7 +6,7 @@ from pathlib import Path
 import nibabel as nib
 import numpy as np
 
-from .data import read_manifest
+from .data import _normalize, read_manifest
 
 
 def ambiguous(scan):
@@ -46,6 +46,11 @@ def inspect(path: Path) -> dict:
                 flags["empty_mask"] += 1
             scan = nib.load(image)
             raw = scan.get_fdata(dtype=np.float32)
+            if np.count_nonzero(raw) < 0.01 * raw.size:
+                flags["low_support"] += 1
+            normalized = _normalize(raw)
+            if normalized.abs().max() > 12:
+                flags["signal_outlier"] += 1
             if np.any(target & (raw == 0)):
                 flags["label_on_zero"] += 1
             if ambiguous(scan) or ambiguous(nib.load(mask)):
