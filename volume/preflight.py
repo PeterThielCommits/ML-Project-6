@@ -9,6 +9,14 @@ import numpy as np
 from .data import read_manifest
 
 
+def ambiguous(scan):
+    q, qcode = scan.get_qform(coded=True)
+    s, scode = scan.get_sform(coded=True)
+    if not (qcode or scode):
+        return True
+    return qcode and scode and not np.allclose(q, s, rtol=0, atol=1e-3)
+
+
 def inspect(path: Path) -> dict:
     """Validate before computing summaries, retaining no partially valid cohort."""
     groups = read_manifest(path)
@@ -17,8 +25,10 @@ def inspect(path: Path) -> dict:
     spacings = []
     orientations = set()
     for pairs in groups.values():
-        for image, _mask in pairs:
+        for image, mask in pairs:
             scan = nib.load(image)
+            if ambiguous(scan) or ambiguous(nib.load(mask)):
+                flags["ambiguous_transform"] += 1
             factor = {"meter": 1000, "mm": 1, "micron": 0.001}.get(
                 scan.header.get_xyzt_units()[0]
             )

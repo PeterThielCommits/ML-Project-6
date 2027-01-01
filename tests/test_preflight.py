@@ -80,3 +80,12 @@ def test_spacing(cohort):
 def test_anisotropic(cohort):
     rescale(cohort, (1, 1, 5))
     assert inspect(cohort)["flags"]["anisotropic"] == 1
+
+
+def test_conflicting_coordinates(cohort):
+    path = cohort.parent / "y2.nii"
+    scan = nib.Nifti1Image(np.zeros((16, 16, 16)), np.eye(4))
+    scan.header.set_xyzt_units("mm")
+    scan.set_qform(np.diag([-1, 1, 1, 1]), code=1)
+    nib.save(scan, path)
+    assert inspect(cohort)["flags"]["ambiguous_transform"] == 1
