@@ -25,7 +25,14 @@ def inspect(path: Path) -> dict:
     spacings = []
     orientations = set()
     for pairs in groups.values():
+        positive = 0
         for image, mask in pairs:
+            target = nib.load(mask).get_fdata(dtype=np.float32) > 0
+            n = np.count_nonzero(target)
+            if n:
+                positive += 1
+            else:
+                flags["empty_mask"] += 1
             scan = nib.load(image)
             if ambiguous(scan) or ambiguous(nib.load(mask)):
                 flags["ambiguous_transform"] += 1
@@ -45,6 +52,8 @@ def inspect(path: Path) -> dict:
             if not np.allclose(unit_axes.T @ unit_axes, np.eye(3), atol=1e-3):
                 flags["sheared_grid"] += 1
             orientations.add(nib.aff2axcodes(scan.affine))
+        if positive == 0:
+            flags["partitions_without_lesions"] += 1
     if spacings and np.any(np.ptp(spacings, axis=0) > 0.01):
         flags["mixed_spacing"] = 1
     if len(orientations) > 1:

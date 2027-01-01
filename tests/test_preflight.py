@@ -89,3 +89,11 @@ def test_conflicting_coordinates(cohort):
     scan.set_qform(np.diag([-1, 1, 1, 1]), code=1)
     nib.save(scan, path)
     assert inspect(cohort)["flags"]["ambiguous_transform"] == 1
+
+
+def test_empty(cohort):
+    save(cohort.parent / "y0.nii", np.zeros((16,) * 3))
+    assert inspect(cohort)["flags"] == {
+        "empty_mask": 1,
+        "partitions_without_lesions": 1,
+    }
