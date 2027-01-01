@@ -102,6 +102,8 @@ def scores(mask, target):
 
 def paired(delta, seed):
     values = np.asarray(delta)
+    if values.ndim != 1 or not values.size or not np.isfinite(values).all():
+        raise ValueError("Expected one finite difference per paired subject")
     samples = (
         np.random.default_rng(seed).choice(values, (2000, len(values))).mean(axis=1)
     )

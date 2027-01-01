@@ -33,3 +33,9 @@ def test_windows():
         predict(torch.nn.LeakyReLU(1.0), x, 8), x.sigmoid(), atol=1e-6
     )
     assert predict(network(4).eval(), x, 8).shape == x.shape
+
+
+@pytest.mark.parametrize("delta", [[], [[1, 2]], [float("nan")], [float("inf")]])
+def test_invalid_bootstrap_inputs(delta):
+    with pytest.raises(ValueError, match="paired"):
+        paired(delta, 17)
