@@ -29,6 +29,10 @@ def inspect(path: Path) -> dict:
         for image, mask in pairs:
             target = nib.load(mask).get_fdata(dtype=np.float32) > 0
             n = np.count_nonzero(target)
+            if 0 < n < 10:
+                flags["tiny_mask"] += 1
+            if n > 0.25 * target.size:
+                flags["extensive_mask"] += 1
             if n:
                 positive += 1
             else:

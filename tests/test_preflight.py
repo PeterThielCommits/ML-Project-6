@@ -97,3 +97,13 @@ def test_empty(cohort):
         "empty_mask": 1,
         "partitions_without_lesions": 1,
     }
+
+
+@pytest.mark.parametrize(
+    ("count", "flag"), [(1, "tiny_mask"), (2000, "extensive_mask")]
+)
+def test_extremes(cohort, count, flag):
+    mask = np.zeros((16,) * 3)
+    mask.flat[:count] = 1
+    save(cohort.parent / "y2.nii", mask)
+    assert inspect(cohort)["flags"][flag] == 1
