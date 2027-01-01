@@ -121,7 +121,7 @@ def train(cache, split, arm, out, seed=SEED):
 
 def restore(path):
     bundle = torch.load(path, weights_only=True, map_location="cpu")
-    if bundle["schema"] != "block-v1":
+    if not isinstance(bundle, dict) or bundle.get("schema") != "block-v1":
         raise ValueError("Expected a transfer checkpoint")
     model = restore_network(bundle["width"], bundle.pop("state"), bundle["threshold"])
     return model, bundle
