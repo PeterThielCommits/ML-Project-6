@@ -55,3 +55,12 @@ def test_tolerances_are_inclusive_in_physical_space():
     metrics = distances(surface(a, (1, 1, 4)), surface(b, (1, 1, 4)))
     assert metrics["within_2mm"] == 0
     assert metrics["within_4mm"] == 1
+
+
+def test_cropped_shell_preserves_global_coordinates():
+    from volume.boundary import cropped_surface
+
+    box = np.zeros((27, 45, 19), bool)
+    for area in (np.s_[0:0], np.s_[5:11, 3:9, 9:19], np.s_[-1:, :2, :1]):
+        box[area] = True
+        np.testing.assert_array_equal(cropped_surface(box), surface(box))

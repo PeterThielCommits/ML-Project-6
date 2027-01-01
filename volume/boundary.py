@@ -47,3 +47,16 @@ def distances(predicted, reference):
         hd95_mm=float(max(np.percentile(d, 95) for d in (forward, reverse))),
         mean_surface_mm=float((forward.mean() + reverse.mean()) / 2),
     )
+
+
+def cropped_surface(mask):
+    """Unit grid specialization. Erode only inside the foreground bounding box."""
+    if mask.ndim != 3 or mask.dtype != bool or not mask.size:
+        raise ValueError("Expected a 3D boolean array")
+    bounds = []
+    for axes in ((1, 2), (0, 2), (0, 1)):
+        occupied = np.flatnonzero(mask.any(axis=axes))
+        if not occupied.size:
+            return np.empty((0, 3))
+        bounds.append(slice(occupied[0], occupied[-1] + 1))
+    return surface(mask[tuple(bounds)]) + np.array([s.start for s in bounds])
