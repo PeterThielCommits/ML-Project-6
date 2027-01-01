@@ -4,13 +4,44 @@ A CPU research pipeline for binary whole-lesion segmentation from skull-stripped
 FLAIR MRI. It trains a residual MONAI 3D U-Net, compares loss functions against
 an intensity rule, and tests saliency and Grad-CAM by deleting voxels.
 
-**Evidence boundary.** All reported experiments use procedural phantoms.
-No patient MRI was supplied or evaluated. This software has no clinical
-validation and must not guide diagnosis or treatment.
+**Research use only.** We evaluated 642 public MRI studies across two US
+centers, with 395 for training, 50 for validation and 197 held out. The
+results cannot establish diagnostic safety or performance in Kazakhstan.
+
+## Transfer between institutions
+
+![Mean Dice and uncertainty for the UCSF and UPenn test sets](results/transfer/sites.png)
+
+The same model that improved on intensity thresholding by 0.198 Dice at
+UCSF had a difference of −0.002 at UPenn (95% paired interval −0.016 to
+0.013). On the external cases it found more of the expert mask but also
+included more extra tissue.
+
+| UPenn test, 147 scans · seed 17 | Dice | IoU | Precision | Recall |
+|---|---:|---:|---:|---:|
+| Intensity cutoff | 0.731 | 0.595 | 0.783 | 0.712 |
+| U-Net · BCE | 0.627 | 0.482 | 0.546 | 0.773 |
+| U-Net · weighted BCE + Dice | 0.729 | 0.589 | 0.649 | 0.870 |
+
+A second training seed gave external Dice 0.723 with the combined loss.
+Both runs trained on 4 mm blocks and scored expanded predictions against
+the full 1 mm annotations. All reference masks contained lesions.
+
+**[Reproduce the MRI study](docs/transfer.md)** · [Protocol](docs/protocol.md)
+· [Cohort checks](results/transfer/quality.json) · [Seed 17](results/transfer/seed-17.json)
+· [Seed 23](results/transfer/seed-23.json)
+
+Data from TCIA under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Calabrese et al., [UCSF-PDGM v5](https://doi.org/10.7937/tcia.bdgf-8v37)
+and Bakas et al., [UPENN-GBM v2](https://doi.org/10.7937/TCIA.709X-DN49).
+See [full attribution and transformations](docs/transfer.md#cohorts-and-attribution).
+The repository includes aggregate MRI results only.
+
+## Synthetic controls
 
 ![First held-out synthetic case with reference, prediction and attribution maps](results/slice.png)
 
-## What the experiment found
+### What the phantom experiment found
 
 A few bright distractors can fool an intensity threshold. Can spatial context
 and imbalance-aware training suppress those false positives without losing
@@ -36,7 +67,7 @@ this simulator and these three seeds.
 ## Run locally
 
 Use Linux x86-64, Python 3.12, GNU Make and a CPU. Allow 2 GB of disk for
-the environment and wheel cache. No dataset, credentials or GPU are needed.
+the environment and wheel cache. The phantom demo requires no downloads beyond software dependencies.
 
 ```bash
 git clone https://github.com/PeterThielCommits/ML-Project-6.git
@@ -55,7 +86,9 @@ same environment. Compare `runs/report/summary.json` with the
 `runs/seed-17/`. Each output directory must be new to protect prior runs.
 For an independent rerun use `python -m volume study --out runs/repeat`.
 
-## Train and infer on authorized data
+## Custom NIfTI cohorts and sliding windows
+
+For UCSF and UPenn use the [separate whole-volume commands](docs/transfer.md#reproduce). The two checkpoint formats are distinct.
 
 Prepare a [subject-level CSV and paired NIfTI files](docs/data.md). The
 example below illustrates a larger experiment. Its budget and patch size
@@ -75,7 +108,7 @@ Zeros outside it mean unexamined. Patch and blended predictions may differ.
 The study automatically audits the weighted model, even when another arm wins.
 Real-data runs omit the slice figure. Never use the phantom weights for care.
 
-## How it works
+## How the patch and phantom workflow works
 
 1. [Data](volume/data.py) validates subject separation, voxel grids and labels.
    Each scan uses its own nonzero mean and standard deviation. All positive
@@ -88,7 +121,7 @@ Real-data runs omit the slice figure. Never use the phantom weights for care.
    Gaussian blending over windows with 50% overlap.
 4. [Attribution](docs/explain.md) fixes the predicted region and measures
    the mean logit drop after removing the highest-ranked 5% of nonzero voxels.
-   Across 52 nonempty predictions the mean drops were **4.439** for saliency,
+   Across 52 nonempty phantom predictions the mean drops were **4.439** for saliency,
    **1.416** for Grad-CAM and **0.042** for random deletion. Eight fallback
    explanations were excluded. These are sensitivity checks, not proof that
    the maps capture anatomy.
@@ -103,7 +136,7 @@ Real-data runs omit the slice figure. Never use the phantom weights for care.
 - [Research abstract, portfolio text and interview guide](docs/brief.md)
 - [Initial plan and completion record](PLAN.md) · [Tests](tests) · [Raw results](results)
 
-Next experiments should evaluate scanner shifts on authorized multi-site data,
+Next experiments should include independent sites and negative scans,
 separate tumor subregions, and test whether maps change after weight randomization.
 To cite this work, use *3D Medical Volume Segmentation with Explainability*,
 PeterThielCommits/ML-Project-6, the exact Git revision and experiment seed.
