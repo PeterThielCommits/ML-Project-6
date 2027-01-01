@@ -18,7 +18,7 @@ reports aggregate health and welfare indicators such as hospital and doctor
 counts. These cannot supply voxel labels or establish scanner availability.
 No qualifying cohort was confirmed. The search covered two publishers and one
 statistics page. It could miss collections with generic descriptions and
-research data hosted elsewhere. No patient files were acquired.
+research data hosted elsewhere. No Kazakh patient files were acquired. The [US study](transfer.md) provides a reproducible workflow for a future comparison.
 
 To repeat the metadata check, use each publisher ID from the links above.
 Query the portal's public listing endpoints with HTTP GET.

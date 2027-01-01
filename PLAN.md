@@ -32,3 +32,10 @@ and padding-aware explanation targets. See docs/research.md for findings
 and docs/kazakhstan.md for the data availability assessment. Clinical
 evaluation remains out of scope until an authorized cohort is available.
 GitHub records the publication, automated checks and merge state in the PR.
+
+## Follow-up on public MRI
+
+The [two-center protocol](docs/protocol.md) and [evaluation](docs/transfer.md)
+extend the phantom work with public data from UCSF and UPenn. The second
+training seed tests sensitivity. No prospective or Kazakhstan validation
+has been performed. The real-data and phantom model formats are distinct.

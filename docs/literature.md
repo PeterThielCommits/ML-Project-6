@@ -4,7 +4,7 @@ Can a single FLAIR channel support whole-lesion segmentation when positives
 occupy a small fraction of the volume? Can a local explanation identify inputs
 whose removal changes the corresponding prediction? These questions require
 different tests. The synthetic experiment tests the implementation under
-controlled conditions. Patient-level answers need a separate cohort.
+controlled conditions. See the [separate patient-level study](transfer.md) for two US cohorts.
 
 ## Imaging target and external data
 

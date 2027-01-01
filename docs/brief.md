@@ -2,7 +2,7 @@
 
 ## GitHub About
 
-Reproducible MONAI 3D U-Net study for FLAIR lesion segmentation with NIfTI validation, loss ablations, bootstrap intervals and saliency/Grad-CAM deletion checks on synthetic phantoms.
+Reproducible MONAI 3D U-Net study for FLAIR lesion segmentation with NIfTI validation, loss ablations, bootstrap intervals and saliency/Grad-CAM deletion checks on public UCSF and UPenn MRI plus synthetic controls.
 
 ## Abstract
 
@@ -15,15 +15,16 @@ cases, while producing more false alarms on negative cases. The difference
 in overall Dice between the weighted model and intensity was uncertain.
 Removing high-saliency voxels reduced target logits more on average than
 random deletion. This experiment provides a reproducible stress test and
-a protocol for external evaluation in Kazakhstan. Transfer to MRI remains
-unmeasured.
+a protocol for external evaluation in Kazakhstan. A separate [two-center study](transfer.md) evaluated 642 public MRI scans.
+On the 147 external cases, the weighted model achieved 0.729 Dice against
+0.731 for intensity with higher recall and lower precision.
 
 ## Resume
 
 Built and tested a CPU MONAI pipeline for binary 3D segmentation with
 subject-level NIfTI validation, sliding-window inference and paired
-attribution controls. Compared four methods across three seeds on synthetic
-volumes and quantified uncertainty and false-positive tradeoffs.
+attribution controls. Evaluated cross-site transfer on 642 public MRI scans
+from UCSF and UPenn with paired bootstrap intervals and lesion-size analysis.
 
 ## Interview preparation
 

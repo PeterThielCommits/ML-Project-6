@@ -8,3 +8,7 @@ data/
 *.pt
 *.npz
 .env*
+# Public cohort downloads and private split manifests
+UCSF-PDGM/
+UPENN-GBM/
+blocks/
