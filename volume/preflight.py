@@ -12,3 +12,41 @@ def inspect(path: Path) -> dict:
     flags = Counter()
     counts = {split: len(pairs) for split, pairs in groups.items()}
     return dict(status="review" if flags else "pass", counts=counts, flags=dict(flags))
+
+
+# Never interpolate external input or library exceptions into diagnostics.
+ACTIONS = {
+    "Image and mask must share the same voxel grid": "Check pair registration and shape.",
+    "Spatial units differ": "Verify image and mask spatial units.",
+    "Duplicate subject or invalid split": "Check subject identity and split names.",
+    "Repeated file path": "Check reused paths and aliases.",
+    "Duplicate scan": "Audit duplicate scans across all partitions.",
+    "Expected binary or BraTS labels": "Verify the label dictionary.",
+    "Nonfinite voxels": "Inspect input arrays for NaN or infinity.",
+    "Expected nonempty train, val and test splits": "Populate every partition.",
+}
+
+
+def report_for(path: Path) -> dict:
+    import contextlib
+    import os
+    import warnings
+
+    with (
+        warnings.catch_warnings(),
+        open(os.devnull, "w") as sink,
+        contextlib.redirect_stderr(sink),
+    ):
+        warnings.simplefilter("ignore")
+        try:
+            return inspect(path)
+        except OSError:
+            action = "Check file availability, permissions and compression."
+        except ValueError as exc:
+            action = ACTIONS.get(
+                str(exc), "Review CSV columns, NIfTI geometry and voxel values."
+            )
+        except Exception:
+            # The boundary also handles malformed headers and decoder errors.
+            action = "Investigate unreadable inputs or internal failure locally."
+    return dict(status="blocked", action=action)

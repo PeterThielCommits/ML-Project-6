@@ -2,7 +2,7 @@ import nibabel as nib
 import numpy as np
 import pytest
 
-from volume.preflight import inspect
+from volume.preflight import inspect, report_for
 
 
 def save(path, data, scale=(1, 1, 1), unit="mm"):
@@ -37,3 +37,10 @@ def test_duplicate_subject(cohort):
     cohort.write_text(cohort.read_text().replace("secret1", "SECRET0"))
     with pytest.raises(ValueError):
         inspect(cohort)
+
+
+def test_redacted_missing_scan(cohort):
+    (cohort.parent / "x1.nii").unlink()
+    report = report_for(cohort)
+    assert report["status"] == "blocked"
+    assert "x1" not in str(report) and str(cohort.parent) not in str(report)
