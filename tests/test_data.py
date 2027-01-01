@@ -107,3 +107,15 @@ def test_spatial_units(tmp_path):
         nib.save(image, tmp_path / f"{unit}.nii")
     with pytest.raises(ValueError, match="units"):
         load_pair(tmp_path / "mm.nii", tmp_path / "micron.nii")
+
+
+def test_subject_aliases_cannot_cross_splits(tmp_path):
+    save(tmp_path / "image.nii", np.arange(8).reshape(2, 2, 2))
+    save(tmp_path / "mask.nii", np.ones((2, 2, 2)))
+    path = tmp_path / "cases.csv"
+    path.write_text(
+        "subject,split,image,mask\nA1,train,image.nii,mask.nii\n"
+        "Ａ１,val,other.nii,other_mask.nii\n"
+    )
+    with pytest.raises(ValueError, match="Duplicate subject"):
+        read_manifest(path)
