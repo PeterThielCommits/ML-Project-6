@@ -64,3 +64,13 @@ def test_cropped_shell_preserves_global_coordinates():
     for area in (np.s_[0:0], np.s_[5:11, 3:9, 9:19], np.s_[-1:, :2, :1]):
         box[area] = True
         np.testing.assert_array_equal(cropped_surface(box), surface(box))
+
+
+def test_bias_can_hide_opposite_errors():
+    from volume.boundary import compare
+
+    t = np.zeros((20, 10, 10), bool)
+    t[:10] = True
+    row = compare(~t, t, surface(t))
+    assert row["dice"] == row["bias_ml"] == row["absolute_error_ml"] == 0
+    assert row["missed_ml"] == row["extra_ml"] == 1

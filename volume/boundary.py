@@ -60,3 +60,21 @@ def cropped_surface(mask):
             return np.empty((0, 3))
         bounds.append(slice(occupied[0], occupied[-1] + 1))
     return surface(mask[tuple(bounds)]) + np.array([s.start for s in bounds])
+
+
+def compare(mask, truth, reference_points):
+    """Score a native 1 mm prediction with a reusable reference surface."""
+    if mask.shape != truth.shape or truth.dtype != bool:
+        raise ValueError("Expected matching binary volumes")
+    points = cropped_surface(mask)
+    predicted = int(mask.sum())
+    actual = int(truth.sum())
+    hit = int((mask & truth).sum())
+    return dict(
+        dice=2 * hit / (predicted + actual) if predicted + actual else 1.0,
+        bias_ml=(predicted - actual) / 1000,
+        absolute_error_ml=abs(predicted - actual) / 1000,
+        missed_ml=(actual - hit) / 1000,
+        extra_ml=(predicted - hit) / 1000,
+        **distances(points, reference_points),
+    )
