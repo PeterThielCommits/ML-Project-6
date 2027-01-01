@@ -50,3 +50,19 @@ def report_for(path: Path) -> dict:
             # The boundary also handles malformed headers and decoder errors.
             action = "Investigate unreadable inputs or internal failure locally."
     return dict(status="blocked", action=action)
+
+
+def main(argv=None):
+    import argparse
+    import json
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    args = parser.parse_args(argv)
+    report = report_for(args.manifest)
+    print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
+    return 2 if report["status"] == "blocked" else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

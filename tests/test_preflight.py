@@ -1,8 +1,10 @@
+import json
+
 import nibabel as nib
 import numpy as np
 import pytest
 
-from volume.preflight import inspect, report_for
+from volume.preflight import inspect, main, report_for
 
 
 def save(path, data, scale=(1, 1, 1), unit="mm"):
@@ -44,3 +46,12 @@ def test_redacted_missing_scan(cohort):
     report = report_for(cohort)
     assert report["status"] == "blocked"
     assert "x1" not in str(report) and str(cohort.parent) not in str(report)
+
+
+def test_bad_grid_cli(cohort, capsys):
+    save(cohort.parent / "y1.nii", np.zeros((16, 16, 16)), scale=(1, 2, 3))
+    assert main([str(cohort)]) == 2
+    captured = capsys.readouterr()
+    assert not captured.err
+    assert "secret" not in captured.out
+    assert "registration" in json.loads(captured.out)["action"]
