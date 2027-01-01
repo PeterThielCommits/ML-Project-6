@@ -29,5 +29,7 @@ def test_windows():
     x = torch.randn(1, 9, 11, 6)
     a, b = crop(x, x, 8, random.Random(1))
     assert a.shape == (1, 1, 8, 8, 8) and torch.equal(a, b)
-    assert torch.allclose(predict(torch.nn.Identity(), x, 8), x.sigmoid(), atol=1e-6)
+    assert torch.allclose(
+        predict(torch.nn.LeakyReLU(1.0), x, 8), x.sigmoid(), atol=1e-6
+    )
     assert predict(network(4).eval(), x, 8).shape == x.shape
